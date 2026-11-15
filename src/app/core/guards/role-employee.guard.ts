@@ -1,28 +1,25 @@
 import { Injectable } from '@angular/core';
-import { CanActivate, Router } from '@angular/router';
-import { UserService } from '../services/user.service';
-import { Observable, switchMap } from 'rxjs';
-
-@Injectable({
-  providedIn: 'root'
-})
-export class RoleEmployeeGuard implements CanActivate {
+import { CanActivate, CanActivateChild, Router } from '@angular/router';
+import { catchError, map, of } from 'rxjs';
+import { AuthService } from '../../modules/auth/auth.service';
+import { UserRole } from '../../features/users/models/user.model';
+@Injectable({ providedIn: 'root' })
+export class RoleEmployeeGuard implements CanActivate, CanActivateChild {
   constructor(
-    private readonly userService: UserService,
-    private readonly router: Router
-  ){}
-
-  canActivate(): Observable<boolean> {
-    return this.userService.getUserProfile().pipe(
-      switchMap(() => {
-        const role = this.userService.getRole();
-        if (role === '98') {
-          return [true];  // Allow navigation
-        } else {
-          this.router.navigate(['/home']); // Redirect unauthorized users
-          return [false] 
-        }
-      })
+    private readonly auth: AuthService,
+    private readonly router: Router,
+  ) {}
+  canActivate() {
+    return this.auth.getProfile().pipe(
+      map((user) =>
+        user.role === UserRole.Employee
+          ? true
+          : this.router.parseUrl(this.auth.landingPage(user.role)),
+      ),
+      catchError(() => of(this.router.parseUrl('/auth/login'))),
     );
+  }
+  canActivateChild() {
+    return this.canActivate();
   }
 }

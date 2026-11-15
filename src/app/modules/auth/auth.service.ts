@@ -1,107 +1,117 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Inject, Injectable, PLATFORM_ID } from '@angular/core';
-import { RegisterInterface } from './interfaces/register.interface';
-import { Observable, retry, tap } from 'rxjs';
-import { environment } from '../../../environments/environment';
-import { HttpResponse } from '../../core/interfaces/http-response.interface';
-import { LoginInterface } from './interfaces/login.interface';
-import { LoginResponse } from './interfaces/response.interface';
 import { isPlatformBrowser } from '@angular/common';
+import { Inject, Injectable, PLATFORM_ID } from '@angular/core';
+import {
+  BehaviorSubject,
+  catchError,
+  Observable,
+  shareReplay,
+  Subject,
+  takeUntil,
+  tap,
+  throwError,
+} from 'rxjs';
+import { jwtDecode } from 'jwt-decode';
+import { AuthApiService } from '../../features/users/data-access/auth-api.service';
+import { UsersApiService } from '../../features/users/data-access/users-api.service';
+import { User, UserRole } from '../../features/users/models/user.model';
+import { LoginInterface } from './interfaces/login.interface';
+import { RegisterInterface } from './interfaces/register.interface';
 import { ForgotPasswordInterface } from './interfaces/forgot-password.interface';
 import { ResetPasswordInterface } from './interfaces/reset-password.interface';
 
-
-@Injectable({
-  providedIn: 'root'
-})
+/** Application session. One profile request is shared by guards, navigation and views. */
+@Injectable({ providedIn: 'root' })
 export class AuthService {
-
-  private readonly apiUrl = environment.api.url;
-
+  private readonly profileSubject = new BehaviorSubject<User | null>(null);
+  readonly profile$ = this.profileSubject.asObservable();
+  private readonly sessionChanges = new Subject<void>();
+  readonly sessionChanges$ = this.sessionChanges.asObservable();
+  private profileRequest?: Observable<User>;
+  private readonly profileCancelled = new Subject<void>();
   constructor(
-    @Inject(PLATFORM_ID) private readonly platformId: Object,
-    private readonly http: HttpClient,
-  ) { }
-
-  private setToken(token: string): void {
-    if (isPlatformBrowser(this.platformId)) {
-      localStorage.setItem('token', token);
-    }
+    @Inject(PLATFORM_ID) private readonly platformId: object,
+    private readonly api: AuthApiService,
+    private readonly users: UsersApiService,
+  ) {}
+  get currentUser() {
+    return this.profileSubject.value;
   }
-  
-  private clearToken(): void {
-    if (isPlatformBrowser(this.platformId)) {
-      localStorage.removeItem('token');
-    }
+  login(dto: LoginInterface) {
+    return this.api.login(dto).pipe(
+      tap((response) => {
+        this.resetSession();
+        if (isPlatformBrowser(this.platformId))
+          localStorage.setItem('token', response.token);
+      }),
+    );
   }
-
-  public login(loginValues: LoginInterface): Observable<LoginResponse> {
-    return this.http
-      .post<LoginResponse>(`${this.apiUrl}/auth/login`, loginValues)
-      .pipe(
-        retry(2),
-        tap((response) => {
-          if (response?.token) {
-            this.setToken(response.token);
-          } else {
-            console.warn('Resposta do servidor não contém token ou user.');
-          }
+  logout(): void {
+    if (isPlatformBrowser(this.platformId)) localStorage.removeItem('token');
+    this.resetSession();
+  }
+  private resetSession(): void {
+    this.profileRequest = undefined;
+    this.profileSubject.next(null);
+    this.profileCancelled.next();
+    this.sessionChanges.next();
+  }
+  invalidateProfile(): void {
+    this.profileRequest = undefined;
+    this.profileCancelled.next();
+  }
+  getProfile(force = false): Observable<User> {
+    if (!this.isLoggedIn())
+      return throwError(() => new Error('Authentication required'));
+    if (force) this.invalidateProfile();
+    if (!this.profileRequest) {
+      this.profileRequest = this.users.profile().pipe(
+        takeUntil(this.profileCancelled),
+        tap((profile) => this.profileSubject.next(profile)),
+        catchError((error) => {
+          this.profileRequest = undefined;
+          return throwError(() => error);
         }),
+        shareReplay({ bufferSize: 1, refCount: false }),
       );
-  }
-  
-  public logout(): void {
-    this.clearToken();
-  }
-
-  public register(registerValues: RegisterInterface): Observable<HttpResponse> {
-    const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
-
-    return this.http.post<HttpResponse>(`${this.apiUrl}/users`, registerValues, { headers })
-      .pipe(
-        tap(response => {
-          console.log("User registered successfully", response);
-        }),
-      );
-  }
-
-  public getToken(): string | null {
-    if (isPlatformBrowser(this.platformId)) {
-      return localStorage.getItem('token') ?? null;
     }
-    return null;
+    return this.profileRequest;
   }
-
-  public isLoggedIn(): boolean {
+  getToken(): string | null {
+    return isPlatformBrowser(this.platformId)
+      ? localStorage.getItem('token')
+      : null;
+  }
+  isLoggedIn(): boolean {
     const token = this.getToken();
-    return !!token && !this.isTokenExpired(token);
-  }
-  
-  private isTokenExpired(token: string): boolean {
+    if (!token) return false;
     try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      const expiry = payload.exp * 1000;
-      return Date.now() > expiry;
-    } catch (error) {
-      console.error('Erro ao verificar expiração do token:', error);
-      return true;
+      const { exp } = jwtDecode(token);
+      return (
+        typeof exp === 'number' &&
+        Number.isFinite(exp) &&
+        Date.now() < exp * 1000
+      );
+    } catch {
+      return false;
     }
   }
-  
-  public checkEmailExists(email: string): Observable<boolean> {
-    return this.http.get<boolean>(`${this.apiUrl}/users/check-email?email=${email}`);
+  landingPage(role = this.currentUser?.role): string {
+    return role === UserRole.Admin
+      ? '/admin/dashboard'
+      : role === UserRole.Employee
+        ? '/employee/dashboard'
+        : '/client/appointments';
   }
-
-  public forgotPassword(forgotValues: ForgotPasswordInterface): Observable<any> {
-    return this.http.post(`${this.apiUrl}/auth/forgot-password`, forgotValues);
+  register(dto: RegisterInterface) {
+    return this.api.register(dto);
   }
-
-  public resetPassword(resetValues: ResetPasswordInterface): Observable<any> {
-    return this.http.put(`${this.apiUrl}/auth/reset-password`, {
-      resetToken: resetValues.token,
-      newPassword: resetValues.newPassword,
-      confirmNewPassword: resetValues.confirmNewPassword
-    });
+  checkEmailExists(email: string) {
+    return this.api.checkEmail(email);
   }
-  
+  forgotPassword(dto: ForgotPasswordInterface) {
+    return this.api.forgot(dto);
+  }
+  resetPassword(dto: ResetPasswordInterface) {
+    return this.api.reset(dto);
+  }
 }

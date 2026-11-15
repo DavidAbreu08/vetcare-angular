@@ -1,8 +1,7 @@
 <div class="schedule">
   <h1>Horário</h1>
-  <div class="schedule__top-bar">
-    <app-top-bar></app-top-bar>
-  </div>
+  <p *ngIf="isLoading()" role="status">A carregar...</p>
+  <p *ngIf="error()" role="alert">{{ error() }}</p>
 
   <div class="calendar" *ngIf='calendarVisible()'>
     <full-calendar [options]='calendarOptions()'></full-calendar>

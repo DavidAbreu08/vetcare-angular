@@ -1,3 +1,5 @@
+<p *ngIf="isLoading" role="status">A carregar...</p>
+<div *ngIf="error" role="alert">{{ error }} <button (click)="load()">Tentar novamente</button></div>
 <div class="history">
   <div class="history__title">
     <h1>Minhas Consultas</h1>
@@ -41,7 +43,7 @@
                     : "Pendente"
                 }}
               </span>
-              <button class="button-accept" *ngIf="appointment.status === 'rescheduled'" matButton="elevated" (click)="openRescheduleModal(appointment)">Aceitar/Recusar</button>
+              <button [disabled]="isSaving" class="button-accept" *ngIf="appointment.status === 'rescheduled'" matButton="elevated" (click)="openRescheduleModal(appointment)">Aceitar/Recusar</button>
             </div>
           </div>
         </ng-container>

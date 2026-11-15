@@ -7,60 +7,53 @@
  */
 
 import { Component, OnInit } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink, Router } from '@angular/router';
+import {
+  FormBuilder,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
+import { ActivatedRoute, RouterLink, Router } from '@angular/router';
 import { AuthService } from '../auth.service';
+import { switchMap, finalize } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
 
-
 @Component({
   selector: 'app-login',
   imports: [
     RouterLink,
-    ReactiveFormsModule, 
+    ReactiveFormsModule,
     CommonModule,
     MatIconModule,
     MatCheckboxModule,
     MatInputModule,
-    MatFormFieldModule
+    MatFormFieldModule,
   ],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
-  standalone: true
+  standalone: true,
 })
-export class LoginComponent implements OnInit{
-
+export class LoginComponent implements OnInit {
   public loginForm!: FormGroup;
   public errorMessage: string = '';
+  public isSubmitting = false;
 
   constructor(
     private readonly fb: FormBuilder,
     private readonly authService: AuthService,
-    private readonly router: Router
+    private readonly route: ActivatedRoute,
+    private readonly router: Router,
   ) {}
 
   ngOnInit() {
     this.loginForm = this.fb.group({
-      email: [
-        '',
-        [
-          Validators.required,
-          Validators.email,
-        ],
-      ],
-      password: [
-        '',
-        [
-          Validators.required,
-          Validators.pattern(/^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[#?!@$ %^&*-]).{8,}$/)
-        ]
-      ], 
+      email: ['', [Validators.required, Validators.email]],
+      password: ['', [Validators.required]],
     });
-
   }
 
   get email() {
@@ -71,23 +64,40 @@ export class LoginComponent implements OnInit{
     return this.loginForm.get('password');
   }
 
-
   public submit() {
+    if (this.isSubmitting) return;
     if (this.loginForm.invalid) {
       this.errorMessage = 'Por favor, preencha todos os campos corretamente.';
       return;
     }
 
     const loginValues = this.loginForm.value;
-    this.authService.login(loginValues).subscribe({
-      next: (response) => {
-        console.log('Login bem-sucedido!', response);
-        this.router.navigate(['/user']);
-      },
-      error: (err) => {
-        this.errorMessage = 'As suas credenciais estão inválidas. Por-favor tente novamente!';
-        console.error('Login falhou:', err);
-      },
-    });
+    this.isSubmitting = true;
+    this.errorMessage = '';
+    this.authService
+      .login(loginValues)
+      .pipe(
+        switchMap(() => this.authService.getProfile()),
+        finalize(() => (this.isSubmitting = false)),
+      )
+      .subscribe({
+        next: (user) => {
+          const requested = this.route.snapshot.queryParamMap.get('returnUrl');
+          const safeReturn =
+            requested?.startsWith('/') &&
+            !requested.startsWith('//') &&
+            !requested.startsWith('/auth') &&
+            !requested.includes('://') &&
+            !requested.includes(String.fromCharCode(92));
+          this.router.navigateByUrl(
+            safeReturn ? requested! : this.authService.landingPage(user.role),
+          );
+        },
+        error: (err) => {
+          this.errorMessage =
+            'As suas credenciais estão inválidas. Por-favor tente novamente!';
+          console.error('Login falhou:', err);
+        },
+      });
   }
 }

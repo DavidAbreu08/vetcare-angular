@@ -1,4 +1,1 @@
-export interface LoginInterface {
-    email: string;
-    password: string;
-}
+export type { LoginInterface } from '../../../features/users/models/auth.model';

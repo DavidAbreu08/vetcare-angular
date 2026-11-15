@@ -57,7 +57,7 @@
                     (timeSelected)="onTimeSelected($event)">
                 </app-time-picker>
             </div>
-            <button class="button button__form" type="submit" [disabled]="formEvent.invalid">Adicionar Funcionario</button>
+            <button class="button button__form" type="submit" [disabled]="formEvent.invalid || isSaving || !clinicHours">Marcar consulta</button>
         </form>
     </mat-dialog-content>
 </div>

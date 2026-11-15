@@ -31,7 +31,7 @@
                     <div class="form__grid">
                         <div class="field">
                             <label class="text-primary">Email</label>
-                            <input type="email" formControlName="email" placeholder="Preencha o seu email" />
+                            <input type="email" formControlName="email" readonly placeholder="Preencha o seu email" />
                         </div>
                         <div class="field">
                             <label class="text-primary">Número de identificação fiscal</label>
@@ -49,7 +49,7 @@
                 </div>
     
                 <div class="form__actions">
-                    <button class="button danger" type="submit">{{ 'common.buttons.atualizarPerfil' | translate }}</button>
+                    <button [disabled]="isSaving" class="button danger" type="submit">{{ 'common.buttons.atualizarPerfil' | translate }}</button>
                 </div>
             </form>
         </div>
@@ -59,12 +59,12 @@
             </div>
 
             <div class="profile__selection">
-                <ng-content *ngFor="let animal of animals; let i = index">
+                <ng-container *ngFor="let animal of animals; let i = index">
                     <div class="profile__circle" (click)="onAnimalSelected(animal)" onkeydown="">
                         <img [src]="getAnimalPhoto(animal)" alt="{{ animal.name }}" />
                         <h4 class="text-black">{{ animal.name }}</h4>
                     </div>
-                </ng-content>
+                </ng-container>
                 <div class="profile__circle" (click)="onAddAnimalDialog()" onkeydown="">
                     <mat-icon>add</mat-icon>
                 </div>

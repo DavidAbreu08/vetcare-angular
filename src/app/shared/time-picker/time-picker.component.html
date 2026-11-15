@@ -1,3 +1,6 @@
+<small>Horários indicativos. A disponibilidade é confirmada ao guardar.</small>
+<p *ngIf="loading" role="status">A carregar horários...</p>
+<p *ngIf="error" role="alert">{{ error }}</p>
 <select
   *ngIf="selectedEmployee && availableSlots.length"
   (change)="handleSelect($event)"
@@ -11,7 +14,7 @@
 </select>
 
 
-<div *ngIf="selectedEmployee && !availableSlots.length && !error">
+<div *ngIf="selectedEmployee && !loading && !availableSlots.length && !error">
   <p>Nenhum horário disponível.</p>
 </div>
   

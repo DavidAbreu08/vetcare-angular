@@ -1,3 +1,6 @@
+import { apiErrorMessage } from '../../../../../core/services/error.service';
+import { DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Component, inject, model } from '@angular/core';
 import {
   MAT_DIALOG_DATA,
@@ -13,7 +16,7 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { tap } from 'rxjs';
+import { finalize, tap } from 'rxjs';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatInputModule } from '@angular/material/input';
@@ -42,11 +45,13 @@ import { NotificationService } from '../../../../../core/services/notification.s
   styleUrl: './reservation-info.component.scss',
 })
 export class ReservationInfoComponent {
+  public isSaving = false;
   public formSelectEmployee!: FormGroup;
   public formatedDate!: string;
   public employees: any[] = [];
   public reservationsAtDate: any[] = [];
 
+  private readonly destroyRef = inject(DestroyRef);
   dialog = inject(MatDialog);
   selectedDate = model<Date | null>(null);
 
@@ -67,7 +72,7 @@ export class ReservationInfoComponent {
 
   ngOnInit(): void {
     this.formSelectEmployee = this.fb.group({
-      employeeId: ['', Validators.required],
+      employeeId: [this.data.reservation.employee?.id ?? '', Validators.required],
       rescheduleNote: [''],
     });
 
@@ -108,7 +113,7 @@ export class ReservationInfoComponent {
           this.reservationsAtDate = reservationsOnDate;
         })
       )
-      .subscribe();
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({error: error => this.notificationService.showError(apiErrorMessage(error))});
   }
 
   private loadEmployeesAvailable(date: Date): void {
@@ -119,7 +124,7 @@ export class ReservationInfoComponent {
           this.employees = employees;
         })
       )
-      .subscribe();
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({error: error => this.notificationService.showError(apiErrorMessage(error))});
   }
 
   public openRescheduleDialog(): void {
@@ -127,12 +132,12 @@ export class ReservationInfoComponent {
       width: '500px',
       data: {
         currentDate: this.data.reservation.date,
-        currentStart: this.data.reservation.startTime,
-        currentEnd: this.data.reservation.endTime,
+        currentStart: this.data.reservation.timeStart,
+        currentEnd: this.data.reservation.timeEnd,
       },
     });
 
-    dialogRef.afterClosed().subscribe((result) => {
+    dialogRef.afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((result) => {
       if (result) {
         console.log(result);
         this.rescheduleData = result;
@@ -141,69 +146,28 @@ export class ReservationInfoComponent {
   }
 
   public acceptReservation(): void {
-    if (this.formSelectEmployee.invalid) return;
+    if (this.isSaving || this.formSelectEmployee.invalid) return;
+    const { employeeId, rescheduleNote } = this.formSelectEmployee.value;
+    const id = this.data.reservation.id;
+    const command = this.rescheduleData
+      ? this.reservationService.updateReservationStatus(id, {
+          ...this.rescheduleData,
+          newDate: this.rescheduleData.newDate ? this.formatLocalDate(this.rescheduleData.newDate) : undefined,
+          employeeId, status: 'rescheduled', rescheduleNote
+        })
+      : this.data.reservation.status === 'pending'
+        ? this.reservationService.confirmPendingReservation(id, { employeeId, status: 'confirmed', confirmationNote: rescheduleNote })
+        : this.reservationService.updateReservationStatus(id, {employeeId, status: 'confirmed', rescheduleNote});
+    this.isSaving = true;
+    command.pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.isSaving = false)).subscribe({
+      next: () => { this.notificationService.showSuccess('Reserva atualizada com sucesso.'); this.dialogRef.close(true); },
+      error: error => this.notificationService.showError(apiErrorMessage(error, 'Não foi possível atualizar a reserva.'))
+    });
+  }
 
-    const formValue = this.formSelectEmployee.value;
-    console.log(formValue);
-    const reservationId = this.data.reservation.id;
-
-    if (
-      this.data.reservation.status === 'pending' &&
-      this.rescheduleData === null
-    ) {
-      const dto = {
-        employeeId: formValue.employeeId,
-        status: 'confirmed',
-        confirmationNote: formValue.rescheduleNote,
-      };
-
-      this.reservationService
-        .confirmPendingReservation(reservationId, dto)
-        .pipe(
-          tap(() => {
-            this.notificationService.showSuccess('A sua reserva foi confirmada com sucesso!');
-            this.dialogRef.close(true);
-          })
-        )
-        .subscribe();
-    }
-
-    if (this.rescheduleData) {
-      const dto = {
-        ...this.rescheduleData,
-        employeeId: formValue.employeeId,
-        status: 'rescheduled',
-        rescheduleNote: formValue.rescheduleNote,
-      };
-
-      this.reservationService
-        .updateReservationStatus(reservationId, dto)
-        .pipe(
-          tap(() => {
-            this.notificationService.showSuccess('A sua reserva foi reenviada com sucesso!');
-            this.dialogRef.close(true);
-          })
-        )
-        .subscribe();
-    }
-
-    if (this.data.reservation.status === 'rescheduled') {
-      const reservationId = this.data.reservation.id;
-      const dto = {
-        status: 'confirmed',
-        confirmationNote: formValue.rescheduleNote,
-      };
-
-      this.reservationService
-        .confirmRescheduledReservation(reservationId, dto)
-        .pipe(
-          tap(() => {
-            this.notificationService.showSuccess('A sua reserva foi confirmada com sucesso!');
-            this.dialogRef.close(true);
-          })
-        )
-        .subscribe();
-    }
+  private formatLocalDate(value: Date | string): string {
+    if (typeof value === 'string') return value.slice(0, 10);
+    return [value.getFullYear(), String(value.getMonth()+1).padStart(2, '0'), String(value.getDate()).padStart(2, '0')].join('-');
   }
 
   public canShowButton(): boolean {

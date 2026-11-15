@@ -1,5 +1,1 @@
-export interface ResetPasswordInterface {
-    token: string;
-    newPassword: string;
-    confirmNewPassword: string;
-}
+export type { ResetPasswordInterface } from '../../../features/users/models/auth.model';

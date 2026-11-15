@@ -1,5 +1,15 @@
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { UserRole } from '../../features/users/models/user.model';
 import { CommonModule } from '@angular/common';
-import { Component, Input, Output, EventEmitter, OnInit } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  inject,
+  Input,
+  Output,
+  EventEmitter,
+  OnInit,
+} from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
@@ -23,9 +33,10 @@ interface MenuItem {
 })
 export class SidebarComponent implements OnInit {
   @Input() isSidebarCollapsed = false;
-  @Output() sidebarToggle = new EventEmitter<any>();
+  @Output() sidebarToggle = new EventEmitter<void>();
 
-  public userRole: string | null = null;
+  private readonly destroyRef = inject(DestroyRef);
+  public userRole: UserRole | null = null;
   public menuItems: MenuItem[] = [];
 
   private readonly adminMenuItems: MenuItem[] = [
@@ -33,7 +44,7 @@ export class SidebarComponent implements OnInit {
       icon: 'dashboard',
       label: 'Dashboard',
       isOpen: false,
-      link: '/admin/dashboard'
+      link: '/admin/dashboard',
     },
     {
       icon: 'monitor_heart',
@@ -41,55 +52,73 @@ export class SidebarComponent implements OnInit {
       isOpen: true,
       children: [
         { icon: 'schedule', label: 'Horários', link: '/admin/agenda' },
-        { icon: 'badge', label: 'Funcionários', link: '/admin/employees-list'},
+        { icon: 'badge', label: 'Funcionários', link: '/admin/employees-list' },
         { icon: 'event', label: 'Agenda', link: '/admin/schedule' },
-      ]
+      ],
     },
     {
       icon: 'group',
       label: 'Clientes',
-      link: '/admin/clients-list'
+      link: '/admin/clients-list',
     },
     {
       icon: 'description',
       label: 'Validação',
-      link: '/admin/validation'
+      link: '/admin/validation',
     },
     {
       icon: 'mark_chat_unread',
-      label: 'Notificações'
+      label: 'Notificações',
     },
+  ];
+
+  private readonly employeeMenuItems: MenuItem[] = [
+    { icon: 'dashboard', label: 'Minha agenda', link: '/employee/dashboard' },
+    { icon: 'settings', label: 'Meu Perfil', link: '/user' },
   ];
 
   private readonly clientMenuItems: MenuItem[] = [
     {
       icon: 'settings',
       label: 'Meu Perfil',
-      link: '/user'
+      link: '/user',
     },
     {
       icon: 'event',
       label: 'Marcação de Consultas',
-      link: '/client/appointments'
+      link: '/client/appointments',
     },
     {
       icon: 'event',
       label: 'Minhas Consultas',
-      link: '/client/history'
+      link: '/client/history',
     },
   ];
 
   constructor(
     private readonly authService: AuthService,
     private readonly userService: UserService,
-    private readonly router: Router
+    private readonly router: Router,
   ) {}
 
   ngOnInit(): void {
-    this.userService.getUserProfile().subscribe(user => {
-      this.userRole = user.role;
-      this.menuItems = this.userRole === '99' ? this.clientMenuItems : this.adminMenuItems;
-    });
+    this.authService.profile$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((user) => {
+        this.userRole = user?.role ?? null;
+        this.menuItems =
+          this.userRole === UserRole.Client
+            ? this.clientMenuItems
+            : this.userRole === UserRole.Employee
+              ? this.employeeMenuItems
+              : this.userRole === UserRole.Admin
+                ? this.adminMenuItems
+                : [];
+      });
+    this.userService
+      .getUserProfile()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ error: () => (this.menuItems = []) });
   }
 
   public toggleSidebar() {
@@ -106,7 +135,7 @@ export class SidebarComponent implements OnInit {
     const confirmLogout = window.confirm('Tem a certeza que deseja sair?');
     if (confirmLogout) {
       this.authService.logout();
-      this.router.navigate(['/login']);
+      this.router.navigate(['/auth/login']);
     }
   }
 }

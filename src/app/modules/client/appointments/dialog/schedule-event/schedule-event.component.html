@@ -22,7 +22,7 @@
 
             <div class="field">
                 <label class="text-primary">{{ 'animals.startTime' | translate }}</label>
-                <input type="time" formControlName="startTime" placeholder="{{ 'animals.timePlaceholder' | translate }}" />
+                <input type="time" [min]="data.hours.start" [max]="data.hours.end" formControlName="startTime" placeholder="{{ 'animals.timePlaceholder' | translate }}" />
             </div>
 
             <div class="field">
@@ -31,7 +31,7 @@
             </div>
         </div>
         <div class="form__actions">
-            <button type="submit" class="button danger text-white">{{ 'common.buttons.addReserva' | translate }}</button>
+            <button [disabled]="isSaving" type="submit" class="button danger text-white">{{ 'common.buttons.addReserva' | translate }}</button>
         </div>
     </form>
 </div>

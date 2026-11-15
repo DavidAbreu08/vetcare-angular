@@ -1,3 +1,7 @@
+import { ClinicHours } from '../../../features/reservations/models/reservation.model';
+import { DestroyRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, of, catchError, switchMap, tap, finalize } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -16,7 +20,12 @@ import { ReservationService } from '../../../core/services/reservation.service';
   styleUrl: './agenda.component.scss'
 })
 export class AgendaComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly selection$ = new Subject<string>();
+  public error: string | null = null;
+  public reservationsLoading = false;
   public isLoading = true;
+  public clinicHours: ClinicHours | null = null;
   public employees: any[] = [];
   public filteredEmployees: any[] = [];
   public showEmployeeList = false;
@@ -29,11 +38,25 @@ export class AgendaComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.userService.getAllEmployees().subscribe((employees: any[]) => {
+    this.reservationService.getClinicHours().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({next: hours => this.clinicHours = hours, error: () => this.error = 'Não foi possível carregar o horário da clínica.'});
+    this.selection$.pipe(
+      switchMap(id => {
+        this.reservationsLoading = true;
+        this.error = null;
+        this.selectedEmployeeReservations = [];
+        const today = new Date();
+        const date = [today.getFullYear(), String(today.getMonth()+1).padStart(2,'0'), String(today.getDate()).padStart(2,'0')].join('-');
+        return this.reservationService.getReservations(id, date).pipe(
+          catchError(() => { this.error = 'Não foi possível carregar a agenda.'; return of([]); }),
+          finalize(() => this.reservationsLoading = false)
+        );
+      }),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(reservations => this.selectedEmployeeReservations = reservations);
+    this.userService.getAllEmployees().pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.isLoading = false)).subscribe({ next: (employees) => {
       this.employees = employees;
       this.filteredEmployees = employees;
-      this.isLoading = false;
-    });
+    }, error: () => this.error = "Não foi possível carregar a equipa." });
   }
 
   public searchEmployeeByName(name: string): void {
@@ -63,14 +86,7 @@ export class AgendaComponent implements OnInit {
     this.fetchEmployeeReservationsForToday(emp);
   }
 
-  private fetchEmployeeReservationsForToday(emp: any) {
-    const today = new Date();
-    const dateStr = today.toISOString().split('T')[0];
-
-    // Usa o parâmetro emp.id e não selectedEmployee.id
-    this.reservationService.getReservations(emp.id, dateStr).subscribe((res: any[]) => {
-      this.selectedEmployeeReservations = res;
-      console.log(this.selectedEmployeeReservations);
-    });
+  private fetchEmployeeReservationsForToday(emp: {id: string}) {
+    this.selection$.next(emp.id);
   }
 }

@@ -113,7 +113,7 @@ export class AddAnimalComponent implements OnInit {
   }
 
   public onClose(): void {
-    this.dialogRef.close(true);
+    this.dialogRef.close();
   }
   
 

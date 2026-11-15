@@ -1,3 +1,6 @@
+import { ClientAppointmentsFacade } from '../application/client-appointments.facade';
+import { DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
@@ -11,15 +14,13 @@ import {
 import { ptBR } from 'date-fns/locale';
 import { MatDialog } from '@angular/material/dialog';
 import { ScheduleEventComponent } from './dialog/schedule-event/schedule-event.component';
-import { UserInterface } from '../../../core/interfaces/user.interface';
-import { UserService } from '../../../core/services/user.service';
-import { ReservationService } from '../../../core/services/reservation.service';
 
 
 type ViewMode = 'month' | 'week' | 'day';
 
 @Component({
   selector: 'app-appointments',
+  providers: [ClientAppointmentsFacade],
   imports: [
     CommonModule,
     MatButtonModule,
@@ -35,33 +36,21 @@ export class AppointmentsComponent implements OnInit{
   public weekDays: string[] = [];
   public viewMode: ViewMode = 'month';
 
-  public userInfo!: UserInterface
+  public get userInfo() { return this.facade.user(); }
   public readonly dialog = inject(MatDialog);
 
   constructor(
-    private readonly userService: UserService,
-    private readonly reservationService: ReservationService
   ) {
     this.updateCalendar();
   }
 
-  ngOnInit(): void {
-    this.userService.getUserProfile()
-      .subscribe((res: UserInterface) => {
-        this.userInfo = res;
-
-        // Buscar reservas futuras
-        this.reservationService.getReservationsByClient().subscribe((appointments: any[]) => {
-          const now = new Date();
-          this.futureAppointments = appointments
-            .filter(a => new Date(a.end) > now)
-            .map(a => ({ date: a.date }));
-        });
-      })
-  }
-
-  public futureAppointments: { date: string }[] = [];
-
+  private readonly facade = inject(ClientAppointmentsFacade);
+  private readonly destroyRef = inject(DestroyRef);
+  public get isLoading() { return this.facade.loading(); }
+  public get error() { return this.facade.error(); }
+  public get futureAppointments() { return this.facade.history.active; }
+  ngOnInit(): void { this.load(); }
+  public load(): void { this.facade.loadCalendar(); }
 
   public changeCalendarType(type: ViewMode): void {
     this.viewMode = type;
@@ -152,17 +141,22 @@ export class AppointmentsComponent implements OnInit{
   }
 
   public isSelected(date: string): void {
-    this.dialog.open(ScheduleEventComponent, {
+    if (!this.userInfo || this.isLoading) return;
+    const hours = this.facade.hours();
+    if (!hours || !(hours.days ?? [1,2,3,4,5]).includes(new Date(date+'T12:00:00').getDay())) return;
+    const ref = this.dialog.open(ScheduleEventComponent, {
       width: '800px',
       data: {
         date: date,
-        id: this.userInfo.id 
+        id: this.userInfo.id,
+        hours: this.facade.hours()
       }
     });
+    ref.afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(changed => { if (changed) this.load(); });
   }
 
   public hasAppointment(day: Date): boolean {
     const dayStr = this.formatDateNormal(day);
-    return this.futureAppointments.some(a => this.formatDateNormal(new Date(a.date)) === dayStr);
+    return this.futureAppointments.some(a => a.date.slice(0,10) === dayStr);
   }
 }

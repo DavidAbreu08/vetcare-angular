@@ -1,77 +1,63 @@
 import { Injectable } from '@angular/core';
-import { jwtDecode, JwtPayload } from 'jwt-decode';
-import { environment } from '../../../environments/environment';
-import { HttpClient } from '@angular/common/http';
-import { map, Observable, shareReplay, tap } from 'rxjs';
-import { UserInterface } from '../interfaces/user.interface';
-
-@Injectable({
-  providedIn: 'root'
-})
+import { EMPTY, of, switchMap } from 'rxjs';
+import { jwtDecode } from 'jwt-decode';
+import { AuthService } from '../../modules/auth/auth.service';
+import { UsersApiService } from '../../features/users/data-access/users-api.service';
+import {
+  CreateUserRequest,
+  UpdateEmployeeRequest,
+  UpdateUserRequest,
+} from '../../features/users/models/user.model';
+/** Compatibility application facade; HTTP details live in features/users/data-access. */
+@Injectable({ providedIn: 'root' })
 export class UserService {
-  private readonly apiUrl = environment.api.url;
-
-  public userInfo!: any
-  public allEmplyees!: any
-
   constructor(
-    private readonly http: HttpClient,
+    private readonly api: UsersApiService,
+    private readonly auth: AuthService,
   ) {}
-
-
-  // might not need to do this decode on front end cause backend is already doing it with /auth/me
-  public getDecodedPayload(token: string): any{
-    try{
-      const decoded = jwtDecode<JwtPayload>(token)
-      return decoded;
-    }catch{
-      return null
+  get userInfo() {
+    return this.auth.currentUser;
+  }
+  getDecodedPayload(token: string) {
+    try {
+      return jwtDecode(token);
+    } catch {
+      return null;
     }
   }
-
-  public getUserProfile(): Observable<any> {
-    return this.http.get(`${this.apiUrl}/auth/me`).pipe(
-      tap((user) => (this.userInfo = user)),
-      shareReplay(1)
-    );
+  getUserProfile() {
+    return this.auth.isLoggedIn() ? this.auth.getProfile() : EMPTY;
   }
-
-  public getRole(): string | null{
-    return this.userInfo ? this.userInfo.role : null;
+  getRole() {
+    return this.auth.currentUser?.role ?? null;
   }
-
-  public getAllClients(): Observable<any[]> {
-    return this.http.get<any[]>(`${this.apiUrl}/users/clients`);
+  getAllClients() {
+    return this.api.clients();
   }
-
-  public getAllEmployees(): Observable<any> {
-    return this.http.get<any[]>(`${this.apiUrl}/auth/employees`).pipe(
-      map((employees: any[]) => 
-        employees.map(employee => ({ 
-          ...employee, 
-          createdAt: employee.createdAt.split("T")[0]
-        }))
-      ),
-    );
+  getAllEmployees() {
+    return this.api.employees();
   }
-
-  public createEmployee(employeeData: any) {
-    return this.http.post(`${this.apiUrl}/users/employees`, employeeData);
+  createEmployee(dto: CreateUserRequest) {
+    return this.api.createEmployee(dto);
   }
-
-  public createClient(clientData: any) {
-    return this.http.post(`${this.apiUrl}/users/create-clients`, clientData);
+  createClient(dto: CreateUserRequest) {
+    return this.api.createClient(dto);
   }
-
-  public updateUser(userId: string, userData: UserInterface){
-    return this.http.patch(`${this.apiUrl}/users/${userId}`, userData);
+  updateUser(id: string, dto: UpdateUserRequest) {
+    return this.api
+      .update(id, dto)
+      .pipe(
+        switchMap((response) =>
+          id === this.auth.currentUser?.id
+            ? this.auth.getProfile(true)
+            : of(response),
+        ),
+      );
   }
-
-  public updateEmployee(employeeId: string, employeeData: any) {
-    return this.http.patch(`${this.apiUrl}/users/employee/${employeeId}`, employeeData);
+  updateEmployee(id: string, dto: UpdateEmployeeRequest) {
+    return this.api.updateEmployee(id, dto);
   }
-  public deleteUser(userId: string) {
-    return this.http.delete(`${this.apiUrl}/users/${userId}`);
+  deleteUser(id: string) {
+    return this.api.delete(id);
   }
-
 }

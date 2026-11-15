@@ -1,3 +1,7 @@
+import { apiErrorMessage } from '../../../../../core/services/error.service';
+import { DestroyRef, inject as injectView } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, finalize, of, switchMap } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { Component, Inject, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -32,6 +36,9 @@ import { NotificationService } from '../../../../../core/services/notification.s
 })
 export class EventCreateByHoursComponent implements OnInit{
   public formEvent!: FormGroup;
+  private readonly destroyRef = injectView(DestroyRef);
+  private allClients: any[] = [];
+  public isSaving = false;
   public clients: any[] = [];
   public animals: any[] = [];
   public employees: any[] = [];
@@ -62,56 +69,36 @@ export class EventCreateByHoursComponent implements OnInit{
 
     this.loadClients();
 
-    this.formEvent.get('clientId')?.valueChanges.subscribe((clientId) => {
-      this.animals = [];
-      if (clientId) {
-        this.animalService.getAnimalsByClient(clientId).subscribe((animals) => {
-          this.animals = animals;
-        });
-      }
-    });
+    this.formEvent.get('clientId')?.valueChanges.pipe(
+      switchMap(clientId => {
+        this.animals = [];
+        this.formEvent.get('animalId')?.reset('');
+        return clientId ? this.animalService.getAnimalsByClient(clientId).pipe(catchError(() => of([]))) : of([]);
+      }), takeUntilDestroyed(this.destroyRef)
+    ).subscribe(animals => this.animals = animals);
 
     this.loadEmployeesAvailable(new Date(this.data.start));
   }
 
-  public filterOptions(event: any) {
-    this.filterValue = event.value;
-    this.loadClients();
+  public filterOptions(event: EventTarget | null): void {
+    const term = ((event as HTMLInputElement | null)?.value ?? '').trim().toLowerCase();
+    this.clients = this.allClients.filter(client => client.name.toLowerCase().includes(term));
+  }
+  public loadClients(): void {
+    this.userService.getAllClients().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: clients => { this.allClients = clients; this.clients = clients; },
+      error: () => this.clients = []
+    });
   }
 
-  private formatTime(dateTime: string): string {
-    // Extract the time part and format it as HH:mm
-    return dateTime.split('T')[1].slice(0, 5); // Removes seconds (e.g., "11:00:00" -> "11:00")
-  }
-
-  private loadClients(): void {
-    if (this.filterValue) {
-          const searchTerm = this.filterValue.toLowerCase();
-      
-          this.userService.getAllClients()
-            .pipe(
-              map((clients: any[]) =>
-                clients.filter(client =>
-                  client.name.toLowerCase().includes(searchTerm)
-                )
-              )
-            )
-            .subscribe((filteredClients) => {
-              this.clients = filteredClients;
-            });
-        } else {
-          this.userService.getAllClients().subscribe((clients) => {
-            this.clients = clients;
-          });
-        }
-  }
+  private formatTime(dateTime: string): string { return dateTime.split('T')[1].slice(0,5); }
 
   private loadEmployeesAvailable(date: Date): void {
     this.reservationService.getEmployees(date).pipe(
       tap((employees) => {
         this.employees = employees;
       })
-    ).subscribe();
+    ).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({error: error => this.notificationService.showError(apiErrorMessage(error))});
   }
 
   public onCancel(): void {
@@ -119,6 +106,7 @@ export class EventCreateByHoursComponent implements OnInit{
   }
   
   public onSave(): void {
+    if (this.isSaving) return;
     if (this.formEvent.invalid) {
       this.notificationService.showError('Por favor, preencha corretamente todos os campos.');
       return;
@@ -135,13 +123,14 @@ export class EventCreateByHoursComponent implements OnInit{
         employeeId: formValue.employeeId
       };
   
-      this.reservationService.createReservation(dto).subscribe({
+      this.isSaving = true;
+      this.reservationService.createReservation(dto).pipe(finalize(() => this.isSaving = false)).subscribe({
         next: (reservation) => {
           this.notificationService.showSuccess('Evento adicionado com sucesso!');
           this.dialogRef.close(reservation);
         },
         error: (error) => {
-          const backendMessage = error?.error?.message || 'Erro ao adicionar Envento. Tente novamente.';
+          const backendMessage = apiErrorMessage(error, 'Não foi possível adicionar o evento.');
           this.notificationService.showError(backendMessage);
         }
       });

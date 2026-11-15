@@ -1,3 +1,4 @@
+import { finalize, of, switchMap, tap } from 'rxjs';
 import { Component, inject, OnInit } from '@angular/core';
 import { UserService } from '../../../core/services/user.service';
 import { UserInterface } from '../../../core/interfaces/user.interface';
@@ -34,6 +35,7 @@ import { AnimalDetailsComponent } from './dialog/animal-details/animal-details.c
 })
 
 export class ProfileComponent implements OnInit {
+  public isSaving = false;
   public userInfo!: UserInterface
   public userForm!: FormGroup;
   public animals: any[] = [];
@@ -71,19 +73,22 @@ export class ProfileComponent implements OnInit {
       dateBirth: ['', Validators.required],
     });
 
-    this.userService.getUserProfile()
-      .subscribe((res: UserInterface) => {
-        this.isClient = res.role == 99;
-        this.userInfo = res;
-        this.userForm.patchValue(res);
+    this.userService.getUserProfile().pipe(
+      tap(user => {
+        this.isClient = String(user.role) === '99';
+        this.userInfo = user;
+        this.userForm.patchValue(user);
+      }),
+      switchMap(user => this.isClient ? this.animalService.getAnimalsByClient(user.id) : of([]))
+    ).subscribe({ next: animals => this.animals = animals, error: () => this.notificationService.showError('Não foi possível carregar o perfil.') });
+  }
 
-        if (this.isClient) {
-        this.animalService.getAnimalsByClient(this.userInfo.id)
-          .subscribe((res: any[]) => {
-            this.animals = res;
-          })
-        }
-      })
+  private refreshAnimals(): void {
+    if (!this.isClient) return;
+    this.animalService.getAnimalsByClient(this.userInfo.id).subscribe({
+      next: animals => this.animals = animals,
+      error: () => this.notificationService.showError('Não foi possível atualizar os animais.')
+    });
   }
 
   public getAnimalPhoto(animal: any): string {
@@ -124,7 +129,7 @@ export class ProfileComponent implements OnInit {
       }
     });
     dialogRef.afterClosed().subscribe(result => {
-      console.log(result);
+      if (result) this.refreshAnimals();
     });
   }
 
@@ -137,11 +142,12 @@ export class ProfileComponent implements OnInit {
       }
     });
     dialogRef.afterClosed().subscribe(result => {
-      console.log(result);
+      if (result) this.refreshAnimals();
     });
   }
 
   public onSubmit(): void {
+    if (this.isSaving) return;
     const requiredFields = ['name', 'email', 'nif', 'phone', 'dateBirth'];
     const missingFields = requiredFields.filter(field => !this.userForm.get(field)?.value);
 
@@ -151,7 +157,7 @@ export class ProfileComponent implements OnInit {
     }
 
     // Envie apenas os campos permitidos pelo backend
-    const allowedFields = ['name', 'nif', 'phone', 'dateBirth', 'profilePicture', 'avatarUrl'];
+    const allowedFields = ['name', 'nif', 'phone', 'dateBirth', 'profilePicture'];
     const updatedUser: any = {};
     allowedFields.forEach(field => {
       if (this.userForm.get(field)) {
@@ -161,10 +167,13 @@ export class ProfileComponent implements OnInit {
 
     // Se você usa avatarUrl para a imagem:
     if (this.selectedImage) {
-      updatedUser.avatarUrl = this.selectedImage;
+      updatedUser.profilePicture = this.selectedImage;
     }
 
-    this.userService.updateUser(this.userInfo.id, updatedUser).subscribe({
+    updatedUser.phone = String(updatedUser.phone);
+    updatedUser.nif = Number(updatedUser.nif);
+    this.isSaving = true;
+    this.userService.updateUser(this.userInfo.id, updatedUser).pipe(finalize(() => this.isSaving = false)).subscribe({
       next: (response) => {
         console.log('Backend response:', response);
         this.userInfo = { ...this.userInfo, ...updatedUser };

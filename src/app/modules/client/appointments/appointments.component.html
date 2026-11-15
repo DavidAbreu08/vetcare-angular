@@ -1,3 +1,5 @@
+<p *ngIf="isLoading" role="status">A carregar...</p>
+<div *ngIf="error" role="alert">{{ error }} <button (click)="load()">Tentar novamente</button></div>
 <div class="agenda">
   <div class="agenda__title">
     <h1>Agenda</h1>

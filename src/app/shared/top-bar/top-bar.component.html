@@ -38,7 +38,7 @@
     <div class="avatar__dropdown" *ngIf="showProfileDropdown">
       <a routerLink="/user">Meu Perfil</a>
       <a>Configurações</a>
-      <a>Sair</a>
+      <a (click)="logout()">Sair</a>
     </div>
   </div>
 </div>

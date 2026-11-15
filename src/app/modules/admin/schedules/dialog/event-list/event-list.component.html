@@ -25,11 +25,11 @@
       <strong>{{ "schedules.details-event.animal" | translate }}:</strong>
       {{ data.event.extendedProps.animal }}
     </div>
-    <div *ngIf="data.event.extendedProps.employee === 'Unknown'">
+    <div *ngIf="!data.event.extendedProps.employee">
       <strong>{{ "schedules.details-event.funcionario" | translate }}:</strong>
       Ainda por Definir...
     </div>
-    <div *ngIf="data.event.extendedProps.employee !== 'Unknown'">
+    <div *ngIf="!!data.event.extendedProps.employee">
       <strong>{{ "schedules.details-event.funcionario" | translate }}:</strong>
       {{ data.event.extendedProps.employee }}
     </div>

@@ -1,9 +1,1 @@
-export interface LoginResponse {
-    token: string;
-    user: {
-      id: string;
-      email: string;
-      firstName: string;
-      lastName: string;
-    };
-}
+export type { LoginResponse } from '../../../features/users/models/auth.model';

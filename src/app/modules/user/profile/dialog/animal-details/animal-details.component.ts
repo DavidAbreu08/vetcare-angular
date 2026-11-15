@@ -59,7 +59,9 @@ export class AnimalDetailsComponent {
   }
 
   public editAnimalDialog(animal: any) {
-    this.dialog.open(EditAnimalComponent, { data: { animal } });
+    this.dialog.open(EditAnimalComponent, { data: { animal } }).afterClosed().subscribe(changed => {
+      if (changed) this.dialogRef.close(true);
+    });
   }
 
   public close() {

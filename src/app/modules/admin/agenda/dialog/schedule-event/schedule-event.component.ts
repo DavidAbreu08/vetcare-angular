@@ -1,3 +1,9 @@
+import { ClinicHours } from '../../../../../features/reservations/models/reservation.model';
+import { NotificationService } from '../../../../../core/services/notification.service';
+import { apiErrorMessage } from '../../../../../core/services/error.service';
+import { DestroyRef, inject as injectView } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, finalize, of, switchMap } from 'rxjs';
 import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogContent, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -48,8 +54,12 @@ export class ScheduleEventComponent implements OnInit {
   readonly data = inject<DialogData>(MAT_DIALOG_DATA);
   readonly date = this.data.date;
 
+  public clinicHours: ClinicHours | null = null;
   public selectedTime: string | null = null;
 
+  private readonly destroyRef = injectView(DestroyRef);
+  private allClients: any[] = [];
+  public isSaving = false;
   public clients: any[] = [];
   public animals: any[] = [];
   public employees: any[] = [];
@@ -63,7 +73,8 @@ export class ScheduleEventComponent implements OnInit {
     private readonly fb: FormBuilder,
     private readonly userService: UserService,
     private readonly animalService: AnimalService,
-    private readonly reservationService: ReservationService
+    private readonly reservationService: ReservationService,
+    private readonly notificationService: NotificationService
   ) {}
 
   ngOnInit(): void {
@@ -71,21 +82,22 @@ export class ScheduleEventComponent implements OnInit {
       clientId: ['', Validators.required],
       animalId: ['', Validators.required],
       reason: ['', Validators.required],
-      employee: [this.employees, Validators.required],
+      employee: ['', Validators.required],
       dateInput: [this.date, Validators.required],
       time: ['', Validators.required],
     });
 
     this.loadClients();
+    this.reservationService.getClinicHours().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({next: hours => this.clinicHours = hours, error: error => this.notificationService.showError(apiErrorMessage(error))});
 
-    this.formEvent.get('clientId')?.valueChanges.subscribe(clientId => {
-      this.animals = [];
-      if (clientId) {
-        this.animalService.getAnimalsByClient(clientId).subscribe((animals) => {
-          this.animals = animals;
-        });
-      }
-    });
+    this.formEvent.get('clientId')?.valueChanges.pipe(
+      switchMap(clientId => {
+        this.animals = [];
+        this.formEvent.get('animalId')?.reset('');
+        return clientId ? this.animalService.getAnimalsByClient(clientId).pipe(catchError(() => of([]))) : of([]);
+      }), takeUntilDestroyed(this.destroyRef)
+    ).subscribe(animals => this.animals = animals);
+
     this.loadEmployeesAvailable(this.date);
   }
 
@@ -93,31 +105,15 @@ export class ScheduleEventComponent implements OnInit {
     return this.formEvent.get('reason')
   }
 
-  public filterOptions(event: any) {
-    this.filterValue = event.value;
-    this.loadClients();
+  public filterOptions(event: EventTarget | null): void {
+    const term = ((event as HTMLInputElement | null)?.value ?? '').trim().toLowerCase();
+    this.clients = this.allClients.filter(client => client.name.toLowerCase().includes(term));
   }
-
-  public loadClients() {
-    if (this.filterValue) {
-      const searchTerm = this.filterValue.toLowerCase();
-  
-      this.userService.getAllClients()
-        .pipe(
-          map((clients: any[]) =>
-            clients.filter(client =>
-              client.name.toLowerCase().includes(searchTerm)
-            )
-          )
-        )
-        .subscribe((filteredClients) => {
-          this.clients = filteredClients;
-        });
-    } else {
-      this.userService.getAllClients().subscribe((clients) => {
-        this.clients = clients;
-      });
-    }
+  public loadClients(): void {
+    this.userService.getAllClients().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: clients => { this.allClients = clients; this.clients = clients; },
+      error: () => this.clients = []
+    });
   }
 
   public loadEmployeesAvailable(date: Date) {
@@ -126,7 +122,7 @@ export class ScheduleEventComponent implements OnInit {
       tap((employees) => {
         this.employees = employees;
       })
-    ).subscribe();
+    ).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({error: error => this.notificationService.showError(apiErrorMessage(error))});
   }
 
   public onTimeSelected(time: string) {
@@ -136,6 +132,7 @@ export class ScheduleEventComponent implements OnInit {
 
 
   public submitReservation() {
+    if (this.isSaving || !this.clinicHours) return;
     if (this.formEvent.invalid){
       console.error('Form is invalid:', this.formEvent.errors);
       return;
@@ -147,19 +144,21 @@ export class ScheduleEventComponent implements OnInit {
       ownerId: clientId,
       animalId,
       reason,
-      date: dateInput,
-      time: this.selectedTime,
+      date: dateInput instanceof Date ? [dateInput.getFullYear(), String(dateInput.getMonth()+1).padStart(2,'0'), String(dateInput.getDate()).padStart(2,'0')].join('-') : String(dateInput).slice(0,10),
+      timeStart: String(this.selectedTime),
+      timeEnd: (() => { const [h,m] = String(this.selectedTime).split(':').map(Number); const end = h*60+m+(this.clinicHours?.slotDurationMinutes ?? 30); return String(Math.floor(end/60)).padStart(2,'0')+':'+String(end%60).padStart(2,'0'); })(),
       employeeId: employee,
     };
     console.log('Submitting reservation with payload:', reservationPayload);
 
-    this.reservationService.createReservation(reservationPayload).subscribe({
+    this.isSaving = true;
+    this.reservationService.createReservation(reservationPayload).pipe(finalize(() => this.isSaving = false)).subscribe({
       next: (response) => {
         console.log('Reservation created successfully:', response);
         this.dialogRef.close(true);
       },
       error: (error) => {
-        console.error('Error creating reservation:', error);
+        this.notificationService.showError(apiErrorMessage(error, 'Não foi possível guardar a reserva.'));
       },
     });
   }

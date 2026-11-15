@@ -1,7 +1,10 @@
+import { inject, effect, untracked } from '@angular/core';
+import { AdminReservationsFacade } from '../application/admin-reservations.facade';
+import { reservationToEvent } from '../application/calendar-presenter';
+import { withinClinicHours } from '../../../features/reservations/application/clinic-time';
 import { Component, signal, ChangeDetectorRef, OnInit } from '@angular/core';
-import { TopBarComponent } from '../../../shared/top-bar/top-bar.component';
 import { CommonModule } from '@angular/common';
-import { CalendarOptions, DateSelectArg, EventClickArg, EventApi, EventInput, DateSpanApi } from '@fullcalendar/core';
+import { CalendarOptions, DateSelectArg, EventClickArg, EventApi, DateSpanApi } from '@fullcalendar/core';
 import interactionPlugin from '@fullcalendar/interaction';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
@@ -10,13 +13,12 @@ import { FullCalendarModule } from '@fullcalendar/angular';
 import { MatDialog } from '@angular/material/dialog';
 import { EventListComponent } from './dialog/event-list/event-list.component';
 import { EventCreateByHoursComponent } from './dialog/event-create-by-hours/event-create-by-hours.component';
-import { ReservationService } from '../../../core/services/reservation.service';
 
 
 @Component({
   selector: 'app-schedules',
+  providers: [AdminReservationsFacade],
   imports: [
-    TopBarComponent,
     CommonModule,
     FullCalendarModule,
   ],
@@ -25,9 +27,10 @@ import { ReservationService } from '../../../core/services/reservation.service';
   standalone: true,
 })
 export class SchedulesComponent implements OnInit {
+  private readonly facade = inject(AdminReservationsFacade);
   calendarVisible = signal(true);
-  isLoading = signal(false);
-  error = signal<string | null>(null);
+  readonly isLoading = this.facade.loading;
+  readonly error = this.facade.error;
 
   calendarOptions = signal<CalendarOptions>({
     plugins: [
@@ -44,7 +47,7 @@ export class SchedulesComponent implements OnInit {
     initialView: 'timeGridWeek',
     events: [],
     weekends: true,
-    editable: true,
+    editable: false,
     selectable: true,
     selectMirror: true,
     dayMaxEvents: true,
@@ -79,114 +82,30 @@ export class SchedulesComponent implements OnInit {
   constructor(
     private readonly changeDetector: ChangeDetectorRef,
     private readonly dialog: MatDialog,
-    private readonly reservationService: ReservationService,
   ) {
+    effect(() => {
+      const hours = this.facade.hours();
+      const events = this.facade.data().map(reservationToEvent).filter(event => event !== null);
+      untracked(() => this.calendarOptions.update(options => ({...options, events, ...(hours ? {businessHours: {daysOfWeek: hours.days ?? [1,2,3,4,5], startTime: hours.start, endTime: hours.end}, slotDuration: {minutes: hours.slotDurationMinutes ?? 30}} : {})})));
+    });
   }
 
   ngOnInit(): void {
     this.loadReservations();
   }
 
-  private loadReservations(): void {
-  this.isLoading.set(true);
-  this.error.set(null);
+  private loadReservations(): void { this.facade.loadCalendar(); }
 
-  this.reservationService.getAllReservations().subscribe({
-    next: (reservations) => {
-      const events = reservations.map(reservation => 
-        this.mapReservationToEvent(reservation)
-      ).filter(event => event !== null);
-      
-      this.calendarOptions.update(options => ({
-        ...options,
-        events: events
-      }));
-    },
-    error: (err) => {
-      console.error('Failed to load reservations:', err);
-      this.error.set('Failed to load reservations. Please try again later.');
-    },
-    complete: () => {
-      this.isLoading.set(false);
-    }
-  });
-  }
-
-  private mapReservationToEvent(reservation: any): EventInput | null {
-    
-    // Combine with time strings
-    const startDateTime = new Date(reservation.start);
-    const endDateTime = new Date(reservation.end);
-
-    // Validate dates
-    if (isNaN(startDateTime.getTime())) {
-      console.error('Invalid start date/time:', reservation.date, reservation.timeStart);
-      return null;
-    }
-    if (isNaN(endDateTime.getTime())) {
-      console.error('Invalid end date/time:', reservation.date, reservation.timeEnd);
-      return null;
-    }
-
-    return {
-      id: reservation.id,
-      title: `${reservation.reason} - ${reservation.animal?.name ?? 'Unknown'}`,
-      start: startDateTime,
-      end: endDateTime,
-      extendedProps: {
-        client: reservation.client?.name ?? 'Unknown',
-        employee: reservation.employee?.name ?? 'Unknown',
-        status: reservation.status,
-        rescheduleNote: reservation.rescheduleNote,
-        animal: reservation.animal?.name ?? 'Unknown',
-        reason: reservation.reason
-      },
-      backgroundColor: this.getStatusColor(reservation.status),
-      borderColor: this.getStatusColor(reservation.status),
-      classNames: ['custom-event']
-    };
-  }
-
-  private customEventContent(arg: any): { html: string } {
-    const timeText = arg.timeText;
-    const client = arg.event.extendedProps.client;
-    const animal = arg.event.extendedProps.animal;
-    const status = arg.event.extendedProps.status;
-    
-    return {
-      html: `
-        <div class="fc-event-content" data-status="${status}">
-          <div class="fc-event-time">${timeText}</div>
-          <div class="fc-event-title">${client} - ${animal}</div>
-        </div>
-      `
-    };
+  private customEventContent(arg: any): string {
+    return [arg.timeText, arg.event.extendedProps.client, arg.event.extendedProps.animal].filter(Boolean).join(' - ');
   }
 
   private validateSelection(span: DateSpanApi): boolean {
-    const start = span.start;
-    const end = span.end;
-    const durationMs = end.getTime() - start.getTime();
-    
-    // Validate business hours
-    const dayOfWeek = start.getDay();
-    const startHour = start.getHours();
-    const endHour = end.getHours();
-    
-    return (
-      dayOfWeek >= 1 && 
-      dayOfWeek <= 5 &&
-      startHour >= 7 &&
-      endHour <= 20 &&
-      durationMs >= 30 * 60 * 1000 && // Minimum 30 minutes
-      durationMs <= 4 * 60 * 60 * 1000 // Maximum 4 hours
-    );
+    return withinClinicHours(span.start, span.end, this.facade.hours());
   }
 
   private validateEvent(event: any): boolean {
-    const start = event.start;
-    const dayOfWeek = start.getDay();
-    return dayOfWeek >= 1 && dayOfWeek <= 5;
+    return withinClinicHours(event.start, event.end, this.facade.hours());
   }
 
   public handleDateSelect(selectInfo: DateSelectArg) {
@@ -235,13 +154,4 @@ export class SchedulesComponent implements OnInit {
     //console.log('Date range changed', info.start, info.end);
   }
 
-  private getStatusColor(status: string): string {
-    const mapStatus = status.toLowerCase();
-    switch(mapStatus) {
-      case 'confirmed': return '#28a745';
-      case 'pending': return '#ffc107';
-      case 'cancelled': return '#dc3545';
-      default: return '#007bff';
-    }
-  }
 }

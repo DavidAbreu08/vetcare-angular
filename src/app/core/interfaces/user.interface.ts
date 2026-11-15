@@ -1,11 +1,3 @@
-export interface UserInterface {
-    id: string;
-    name: string;
-    email: string;
-    phone?: number;
-    nif?: number;
-    dateBirth?: string;
-    profilePicture?: string;
-    role: number;
-}
+/** Compatibility name for existing views. New code should import the domain model. */
+export type { User as UserInterface } from '../../features/users/models/user.model';
 

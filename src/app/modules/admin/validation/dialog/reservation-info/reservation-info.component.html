@@ -54,9 +54,10 @@
       [formGroup]="formSelectEmployee"
       (ngSubmit)="acceptReservation()"
     >
+      <p *ngIf="data.reservation.status === 'rescheduled' && !rescheduleData">Profissional atribuído: {{ data.reservation.employee?.name }}</p>
       <!-- Employee Selection -->
       <div class="form__info">
-        <div class="form__input" *ngIf="data.reservation.status === 'pending'">
+        <div class="form__input" *ngIf="data.reservation.status === 'pending' || rescheduleData">
           <mat-form-field>
             <mat-label>Funcionários disponíveis</mat-label>
             <mat-select formControlName="employeeId" required>
@@ -116,7 +117,7 @@
             mat-button
             class="button button__dialog danger"
             type="submit"
-            [disabled]="formSelectEmployee.invalid"
+            [disabled]="formSelectEmployee.invalid || isSaving"
           >
             {{
               data.reservation.status === "rescheduled"

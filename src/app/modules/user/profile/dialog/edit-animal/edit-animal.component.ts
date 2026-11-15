@@ -65,7 +65,7 @@ export class EditAnimalComponent implements OnInit {
     this.animalService.update(id, updateDto).subscribe({
       next: () => {
         this.notificationService.showSuccess("Animal atualizado com sucesso");
-        this.dialogRef.close();
+        this.dialogRef.close(true);
       },
       error: (err) => {
         this.notificationService.showError("Erro ao atualizar animal");

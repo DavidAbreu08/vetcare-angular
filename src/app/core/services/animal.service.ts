@@ -1,36 +1,25 @@
 import { Injectable } from '@angular/core';
-import { environment } from '../../../environments/environment';
-import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
-
-@Injectable({
-  providedIn: 'root'
-})
+import { Subject, tap } from 'rxjs';
+import { AnimalsApiService } from '../../features/animals/data-access/animals-api.service';
+import {
+  CreateAnimalRequest,
+  UpdateAnimalRequest,
+} from '../../features/animals/models/animal.model';
+@Injectable({ providedIn: 'root' })
 export class AnimalService {
-  private readonly apiUrl = environment.api.url;
-
-  constructor(
-    private readonly http: HttpClient,
-  ) { }
-
-  /**
-   * Fetches all animals from the API.
-   * @returns An observable containing an array of animals.
-   */
-  public getAllAnimals(): Observable<any[]> {
-    return this.http.get<any[]>(`${this.apiUrl}/animal/all`);
+  private readonly changes = new Subject<void>();
+  readonly changes$ = this.changes.asObservable();
+  constructor(private readonly api: AnimalsApiService) {}
+  getAllAnimals() {
+    return this.api.all();
   }
-
-  public getAnimalsByClient(clientId: string): Observable<any[]> {
-    return this.http.get<any[]>(`${this.apiUrl}/animal/owner/${clientId}`);
+  getAnimalsByClient(id: string) {
+    return this.api.byOwner(id);
   }
-
-  public addAnimal(animalDto: any): Observable<any> {
-    return this.http.post<any>(`${this.apiUrl}/animal/create`, animalDto);
+  addAnimal(dto: CreateAnimalRequest) {
+    return this.api.create(dto).pipe(tap(() => this.changes.next()));
   }
-
-  public update(id: string, dto: any): Observable<any> {
-    return this.http.patch<any>(`${this.apiUrl}/animal/update/${id}`, dto);
+  update(id: string, dto: UpdateAnimalRequest) {
+    return this.api.update(id, dto).pipe(tap(() => this.changes.next()));
   }
-
 }

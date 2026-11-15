@@ -1,4 +1,6 @@
 <div class="dashboard">
+  <p *ngIf="isLoading" role="status">A carregar...</p>
+  <div *ngIf="error" role="alert">{{ error }} <button (click)="load()">Tentar novamente</button></div>
   <div class="dashboard__welcome">
     <h1>{{ "dashboard.welcome" | translate }}</h1>
     <h4 *ngIf="userInfo">Olá {{ userInfo.name }}. Bem-vindo de volta!</h4>
@@ -39,7 +41,7 @@
                   {{ reserva.timeEnd }}
                   <span> - </span>
                   <strong>Cliente: </strong
-                  >{{ reserva.cliente?.name || reserva.client.name }}
+                  >{{ reserva.client?.name }}
                   <span> - </span>
                   <span *ngIf="reserva.animal"
                     ><strong>Animal: </strong> ({{
@@ -71,7 +73,7 @@
           >
             <h2>
               {{ reserva.date | date : "dd/MM/yyyy" }} -
-              {{ reserva.cliente?.name || reserva.clientName }}
+              {{ reserva.client?.name }}
               <span *ngIf="reserva.animal">({{ reserva.animal?.name }})</span>
             </h2>
           </div>

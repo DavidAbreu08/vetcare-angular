@@ -1,116 +1,128 @@
-import { CommonModule } from '@angular/common';
-import { Component, ElementRef, HostListener, OnInit } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  HostListener,
+  inject,
+  Inject,
+  OnInit,
+  PLATFORM_ID,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatIconModule } from '@angular/material/icon';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { catchError, distinctUntilChanged, merge, of, switchMap } from 'rxjs';
+import { AuthService } from '../../modules/auth/auth.service';
 import { ReservationService } from '../../core/services/reservation.service';
-
+import { UserRole } from '../../features/users/models/user.model';
 interface Notification {
+  key: string;
   message: string;
-  link?: string;
+  link: string;
   type: 'confirmed' | 'rescheduled';
 }
 @Component({
   selector: 'app-top-bar',
+  standalone: true,
   imports: [CommonModule, RouterLink, MatIconModule],
   templateUrl: './top-bar.component.html',
   styleUrl: './top-bar.component.scss',
 })
 export class TopBarComponent implements OnInit {
-  public showNotifications = false;
-  public showProfileDropdown = false;
-  public notifications: Notification[] = [];
-
-  /**
-   * Constructor that injects ElementRef to detect clicks outside the component.
-   *
-   * @param elementRef Reference to the component's DOM element.
-   */
+  showNotifications = false;
+  showProfileDropdown = false;
+  notifications: Notification[] = [];
+  private readonly destroyRef = inject(DestroyRef);
   constructor(
     private readonly elementRef: ElementRef,
-    private readonly reservationService: ReservationService
+    @Inject(PLATFORM_ID) private readonly platformId: object,
+    private readonly auth: AuthService,
+    private readonly reservations: ReservationService,
+    private readonly router: Router,
   ) {}
-
   ngOnInit(): void {
-    // Carregar notificações vistas do localStorage
-    const cleared = localStorage.getItem('clearedNotifications');
-    if (cleared === 'true') {
-      this.notifications = [];
-      return;
-    }
-
-    this.reservationService
-      .getReservationsByClient()
-      .subscribe((res: any[]) => {
-        this.notifications = [];
-        const now = new Date();
-
-        res.forEach((appointment) => {
-          const endDate = new Date(appointment.end);
-          if (endDate >= now) {
-            if (appointment.status === 'confirmed') {
-              this.notifications.push({
-                message: `A sua consulta para o dia ${new Date(
-                  appointment.date
-                ).toLocaleDateString()} foi confirmada.`,
-                link: '/client/history',
-                type: 'confirmed',
-              });
-            }
-            if (appointment.status === 'rescheduled') {
-              this.notifications.push({
-                message: `A sua consulta para o dia ${new Date(
-                  appointment.date
-                ).toLocaleDateString()} foi reagendada.`,
-                link: '/client/history',
-                type: 'rescheduled',
-              });
-            }
-          }
-        });
+    if (!isPlatformBrowser(this.platformId)) return;
+    this.auth.profile$
+      .pipe(
+        distinctUntilChanged((a, b) => a?.id === b?.id && a?.role === b?.role),
+        switchMap((user) =>
+          user?.role === UserRole.Client
+            ? merge(of(undefined), this.reservations.changes$).pipe(
+                switchMap(() =>
+                  this.reservations
+                    .getReservationsByClient()
+                    .pipe(catchError(() => of([]))),
+                ),
+              )
+            : of([]),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((reservations) => {
+        const cleared = this.cleared();
+        this.notifications = reservations
+          .filter(
+            (r) =>
+              new Date(r.end).getTime() >= Date.now() &&
+              (r.status === 'confirmed' || r.status === 'rescheduled'),
+          )
+          .map((r) => ({
+            key: r.id + ':' + r.status + ':' + r.start,
+            message:
+              'A sua consulta para o dia ' +
+              r.date.slice(0, 10).split('-').reverse().join('/') +
+              (r.status === 'confirmed'
+                ? ' foi confirmada.'
+                : ' foi reagendada.'),
+            link: '/client/history',
+            type: r.status as 'confirmed' | 'rescheduled',
+          }))
+          .filter((n) => !cleared.includes(n.key));
       });
   }
-
-  /**
-   * Toggles the display of the notifications dropdown.
-   * If activated, ensures the profile menu is closed.
-   */
-  toggleNotifications() {
+  private storageKey(): string {
+    return 'clearedNotifications:' + this.auth.currentUser?.id;
+  }
+  private cleared(): string[] {
+    try {
+      const value: unknown = JSON.parse(
+        localStorage.getItem(this.storageKey()) ?? '[]',
+      );
+      return Array.isArray(value)
+        ? value.filter((x): x is string => typeof x === 'string')
+        : [];
+    } catch {
+      return [];
+    }
+  }
+  toggleNotifications(): void {
     this.showNotifications = !this.showNotifications;
-
-    if (this.showNotifications) {
-      this.showProfileDropdown = false;
-    }
+    this.showProfileDropdown = false;
   }
-
-  /**
-   * Toggles the display of the user profile dropdown.
-   * If activated, ensures the notifications menu is closed.
-   */
-  toggleProfileDropdown() {
+  toggleProfileDropdown(): void {
     this.showProfileDropdown = !this.showProfileDropdown;
-
-    if (this.showProfileDropdown) {
-      this.showNotifications = false;
-    }
+    this.showNotifications = false;
   }
-
-  /**
-   * Clears all notifications from the dropdown.
-   * @returns void
-   * This method empties the notifications array.
-   * It can be called when the user clicks a "Clear" button in the notifications dropdown.
-   */
-  clearNotifications() {
+  clearNotifications(): void {
+    if (isPlatformBrowser(this.platformId))
+      localStorage.setItem(
+        this.storageKey(),
+        JSON.stringify([
+          ...new Set([
+            ...this.cleared(),
+            ...this.notifications.map((n) => n.key),
+          ]),
+        ]),
+      );
     this.notifications = [];
-    localStorage.setItem('clearedNotifications', 'true');
   }
-
-  /**
-   * Closes dropdowns when the user clicks outside the component.
-   * @param event Click event captured on the document.
-   */
+  logout(): void {
+    this.auth.logout();
+    this.router.navigate(['/auth/login']);
+  }
   @HostListener('document:click', ['$event'])
-  onClickOutside(event: Event) {
+  onClickOutside(event: Event): void {
     if (!this.elementRef.nativeElement.contains(event.target)) {
       this.showNotifications = false;
       this.showProfileDropdown = false;

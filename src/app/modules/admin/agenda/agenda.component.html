@@ -1,3 +1,5 @@
+<p *ngIf="isLoading || reservationsLoading" role="status">A carregar...</p>
+<p *ngIf="error" role="alert">{{ error }}</p>
 <div class="agenda">
     <div class="agenda__title">
         <h1 class="text-primary">Agenda</h1>
@@ -10,26 +12,7 @@
                 <p class="text-primary">Horário de Funcionamento da Clínica</p>
 
             </div>
-            <form action="" class="form">
-                <div class="form__group">
-                    Horário de Manhã:
-                    <input type="time" value="08:00">
-                    Até:
-                    <input type="time" value="12:30">
-                </div>
-                <div class="form__group">
-                    Pausa para Almoço:
-                    <input type="time" value="12:30">
-                    Até:
-                    <input type="time" value="14:00">
-                </div>
-                <div class="form__group">
-                    Horário de Tarde:
-                    <input type="time" value="14:00">
-                    Até:
-                    <input type="time" value="18:00">
-                </div>
-            </form>
+            <p *ngIf="clinicHours">Horário: {{ clinicHours.start }}–{{ clinicHours.end }} · {{ clinicHours.timeZone }}</p>
         </div>
 
         <div class="agenda__content__item">
@@ -63,15 +46,15 @@
                             <span> | </span>
                             <strong>Animal:</strong> {{ reserva.animal?.name }}
                             <span> | </span>
-                            <strong>Cliente:</strong> {{ reserva.client?.name || reserva.cliente?.name }}
+                            <strong>Cliente:</strong> {{ reserva.client?.name }}
                             <span> | </span>
                             <strong>Motivo:</strong> {{ reserva?.reason }}
                         </li>
                     </ul>
                 </div>
-                <ng-content *ngIf="selectedEmployee && selectedEmployeeReservations.length === 0">
+                <ng-container *ngIf="selectedEmployee && !reservationsLoading && !error && selectedEmployeeReservations.length === 0">
                     <p class="text-primary">O funcionario nao tem nenhuma consulta ajendada para hoje...</p>
-                </ng-content>
+                </ng-container>
             </div>
         </div>
     </div>

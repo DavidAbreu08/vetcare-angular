@@ -1,3 +1,5 @@
+<p *ngIf="isLoading" role="status">A carregar...</p>
+<div *ngIf="error" role="alert">{{ error }} <button (click)="load()">Tentar novamente</button></div>
 <div class="validation">
   <div class="validation__welcome">
     <h1 class="text-primary">Validação</h1>
@@ -57,12 +59,6 @@
           onkeydown=""
         >
           <div class="reascheduled__box1 primary">
-            <p
-              class="reascheduled__confirmation"
-              *ngIf="reservation.status === 'accepted'"
-            >
-              Aceite
-            </p>
             <p
               class="reascheduled__confirmation"
               *ngIf="reservation.status === 'rescheduled'"

@@ -1,44 +1,15 @@
 <div class="app-container">
-  <!-- Admin Layout -->
-  <div *ngIf="!isAuthPage" class="position-relative">
-    <app-sidebar 
-      [isSidebarCollapsed]="isSidebarCollapsed"
-      (sidebarToggle)="onSidebarToggle()"
-    ></app-sidebar>
-    <button
-      class="sidebar-toggle-btn"
-      [ngClass]="{ 'sidebar-collapsed': isSidebarCollapsed }"
-      (click)="onSidebarToggle()"
-    >
-      <mat-icon 
-        *ngIf="isSidebarCollapsed"
-        aria-hidden="false" 
-        aria-label="Arrow back" 
-        fontIcon="arrow_forward"
-      ></mat-icon>
-      <mat-icon 
-        *ngIf="!isSidebarCollapsed"
-        aria-hidden="false" 
-        aria-label="Arrow back" 
-        fontIcon="arrow_backward"
-      ></mat-icon>
-    </button>
-    <app-top-bar></app-top-bar>
-  </div>
-
-  <!-- Main Content -->
-  <main *ngIf="isLoggedIn || !isAuthPage; else authPage" class="content" [ngClass]="{ 'content-expanded': isSidebarCollapsed }">
-    <div class="content-inner">
-      <router-outlet></router-outlet>
-      <app-notification></app-notification>
+  @if (!isPublicPage) {
+    <div class="position-relative">
+      <app-sidebar [isSidebarCollapsed]="isSidebarCollapsed" (sidebarToggle)="onSidebarToggle()" />
+      <button class="sidebar-toggle-btn" [ngClass]="{'sidebar-collapsed':isSidebarCollapsed}" (click)="onSidebarToggle()" aria-label="Alternar menu">
+        <mat-icon [fontIcon]="isSidebarCollapsed ? 'arrow_forward' : 'arrow_backward'" />
+      </button>
+      <app-top-bar />
     </div>
-  <!-- <app-footer></app-footer> -->
+  }
+  <main [class.full-screen]="isPublicPage" [class.content]="!isPublicPage" [class.content-expanded]="!isPublicPage && isSidebarCollapsed">
+    <div [class.content-inner]="!isPublicPage"><router-outlet /></div>
   </main>
-
-  <!-- Authentication Layout -->
-  <ng-template #authPage>
-    <main class="full-screen">
-      <router-outlet></router-outlet>
-    </main>
-  </ng-template>
+  <app-notification />
 </div>

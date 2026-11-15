@@ -1,3 +1,1 @@
-export interface ForgotPasswordInterface {
-    email: string;
-}
+export type { ForgotPasswordInterface } from '../../../features/users/models/auth.model';
