@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "additionalDirectories": ["../api-vetcare-angular/docs/public"],
+    "allow": ["Bash(node docs/tools/docs-find.mjs:*)"],
+    "deny": [
+      "Read(../api-vetcare-angular/src/**)",
+      "Read(../api-vetcare-angular/test/**)",
+      "Read(../api-vetcare-angular/docs/api/**)",
+      "Read(../api-vetcare-angular/docs/architecture.md)",
+      "Read(../api-vetcare-angular/docs/database.md)",
+      "Edit(../api-vetcare-angular/**)",
+      "Write(../api-vetcare-angular/**)"
+    ]
+  }
+}

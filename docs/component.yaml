@@ -1,0 +1,23 @@
+schema_version: 1
+skill_version: 0.2.0
+componente:
+  nome: vetcare-angular
+  aplicacao: vetcare
+  tipo: frontend
+  stack: [typescript, angular, angular-ssr, angular-material, fullcalendar, ngx-translate, karma, jasmine]
+  comandos:                       # confirmed in package.json scripts
+    arrancar_dev: npm start       # ng serve (http://localhost:4200)
+    build: npm run build          # ng build
+    watch: npm run watch          # ng build --watch --configuration development
+    testes: npm test              # ng test (Karma + Jasmine)
+    servir_ssr: npm run serve:ssr:vetcare-systems-angular   # requires a prior build
+contratos:
+  fornece: []
+  consome:
+    - id: vetcare/api-vetcare-angular:api
+      tipo: openapi
+      caminho_local: ../api-vetcare-angular/docs/public/openapi.json
+      validado_contra:            # filled in by /finish after validation
+        commit: null
+        versao: null
+        data: null
