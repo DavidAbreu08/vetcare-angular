@@ -2,10 +2,8 @@
 
 @theme {
   --color-*: initial;
-  --font-*: initial;
-  --text-*: initial;
-  --radius-*: initial;
-  --shadow-*: initial;
+  --color-white: #fff;
+  --color-black: #000;
   --font-display: "Nunito Variable", "Nunito", ui-rounded, system-ui, sans-serif;
   --font-sans: "Nunito Sans Variable", "Nunito Sans", system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, Consolas, monospace;
@@ -52,8 +50,6 @@
 }
 
 @theme inline {
-  --color-transparent: transparent;
-  --color-current: currentColor;
   --color-petrol-50: var(--petrol-50);
   --color-petrol-100: var(--petrol-100);
   --color-petrol-200: var(--petrol-200);

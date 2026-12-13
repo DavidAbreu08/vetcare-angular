@@ -42,7 +42,8 @@ for (const theme of themes.filter((t) => t !== DEFAULT)) {
 write('tokens.css', css);
 
 // theme.css: Tailwind namespaces. Static values in @theme, theme-dependent ones in @theme inline.
-const stat = ['  --color-*: initial;', '  --font-*: initial;', '  --text-*: initial;', '  --radius-*: initial;', '  --shadow-*: initial;'];
+// Tailwind default scales stay available (Spartan uses them); design-system names are added on top.
+const stat = ['  --color-*: initial;', '  --color-white: #fff;', '  --color-black: #000;'];
 for (const [name, family] of Object.entries(tokens.type.families)) {
   const stack = family.replace(/"([^"]+)"/, (m, f) => (SELF_HOSTED[f] ? `"${SELF_HOSTED[f]}", ${m}` : m));
   stat.push(`  --font-${name}: ${stack};`);
@@ -54,7 +55,7 @@ for (const g of tokens.type.groups) {
   }
 }
 for (const t of tokens.radius.tokens) stat.push(`  --${t.name}: ${t.value};`);
-const inline = ['  --color-transparent: transparent;', '  --color-current: currentColor;'];
+const inline = [];
 for (const t of tokens.color.tokens) {
   if (typeof t.value === 'string') inline.push(`  --color-${t.name}: var(--${t.name});`);
 }
