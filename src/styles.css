@@ -1,0 +1,41 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/nunito/wght.css';
+@import '@fontsource-variable/nunito-sans/wght.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
+@import './styles/tokens.css';
+@import './styles/theme.css';
+
+/* Densities (design system): default 40px controls, compact 32px (reception), touch 48px (Portal, consult mode). */
+@layer base {
+  :root {
+    --control-h: var(--control-md);
+    --control-px: var(--space-4, 16px);
+  }
+  [data-density='compact'] {
+    --control-h: var(--control-sm);
+    --control-px: 12px;
+  }
+  [data-density='touch'] {
+    --control-h: var(--control-lg);
+    --control-px: 20px;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-bg text-ink font-sans text-body antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
