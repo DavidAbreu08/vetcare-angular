@@ -1,0 +1,15 @@
+import { I18n } from '../i18n/i18n';
+import { ApiError } from './api-error';
+
+/** Message for failures every screen treats the same way. Screens handle their own specific cases first. */
+export function genericErrorMessage(error: ApiError, i18n: I18n): string {
+  if (error.isNetworkError) return i18n.t('errors.network');
+  if (error.isRateLimited) {
+    return error.retryAfterSeconds
+      ? i18n.t('errors.rateLimited', { seconds: error.retryAfterSeconds })
+      : i18n.t('errors.rateLimitedNoTime');
+  }
+  if (error.status === 403) return i18n.t('errors.forbidden');
+  if (error.isServerError) return i18n.t('errors.server');
+  return i18n.t('errors.unexpected');
+}
