@@ -3,7 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideChevronRight } from '@ng-icons/lucide';
-import { forkJoin } from 'rxjs';
+import { Observable, first, forkJoin, from, map, mergeMap, switchMap } from 'rxjs';
 import { injectT } from '../../../core/i18n/i18n';
 import { LoadState } from '../../../shared/load-state';
 import { loaded } from '../../../shared/loaded';
@@ -31,7 +31,7 @@ import { ManageApi } from '../data/manage-api';
                 <span class="font-display text-[22px] font-black tabular-nums">{{ step.count }}</span>
               } @else {
                 <span class="rounded-pill bg-status-pending-bg px-2.5 py-0.5 text-small font-bold text-status-pending">
-                  {{ t('manage.home.missing') }}
+                  {{ t(step.missing) }}
                 </span>
               }
               <ng-icon name="lucideChevronRight" size="20" class="flex-none text-ink-muted" aria-hidden="true" />
@@ -60,29 +60,53 @@ export class ManageHomePage {
       stream: () =>
         forkJoin({
           species: this.api.species(),
-          services: this.api.services(),
+          services: this.api.services().pipe(
+            switchMap((all) => {
+              const active = all.filter((s) => s.isActive);
+              return this.someoneQualified(active.map((s) => s.id)).pipe(map((staffed) => ({ active, staffed })));
+            }),
+          ),
           employees: this.api.employees(),
           pending: this.api.pendingReservations(new Date().toISOString()),
         }),
     }),
   );
-  /** Only what tutors can use counts: active services, people who take appointments. */
+  /** Only what tutors can use counts: active services, people who take appointments for at least one of them. */
   protected readonly steps = computed(() => {
     const o = this.overview.data();
+    const bookable = o?.employees.filter((e) => e.isAvailableForBookings).length;
+    const staffed = o?.services.staffed;
     return [
-      { path: '/gestao/especies', title: 'manage.home.species', text: 'manage.home.speciesText', count: o?.species.length },
+      {
+        path: '/gestao/especies',
+        title: 'manage.home.species',
+        text: 'manage.home.speciesText',
+        count: o?.species.length,
+        missing: 'manage.home.missing',
+      },
       {
         path: '/gestao/servicos',
         title: 'manage.home.services',
         text: 'manage.home.servicesText',
-        count: o?.services.filter((s) => s.isActive).length,
+        count: o?.services.active.length,
+        missing: 'manage.home.missing',
       },
       {
         path: '/gestao/equipa',
         title: 'manage.home.team',
         text: 'manage.home.teamText',
-        count: o?.employees.filter((e) => e.isAvailableForBookings).length,
+        count: staffed ? bookable : 0,
+        missing: bookable ? 'manage.home.noQualified' : 'manage.home.missing',
       },
     ] as const;
   });
+
+  /** Stops at the first service somebody provides. */
+  private someoneQualified(serviceIds: string[]): Observable<boolean> {
+    return from(serviceIds).pipe(
+      mergeMap((id) => this.api.serviceEmployees(id), 4),
+      map((people) => people.length > 0),
+      first(Boolean, false),
+    );
+  }
 }

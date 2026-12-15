@@ -148,7 +148,9 @@ export class ClinicReservationPage {
     } catch (error: unknown) {
       const apiError = toApiError(error);
       this.failure.set(
-        apiError.status === 409 ? this.t('clinic.reservation.conflict') : genericErrorMessage(apiError, this.i18n),
+        apiError.status === 409
+          ? this.t(action === 'confirm' ? 'clinic.reservation.confirmConflict' : 'clinic.reservation.conflict')
+          : genericErrorMessage(apiError, this.i18n),
       );
     } finally {
       this.busy.set(false);

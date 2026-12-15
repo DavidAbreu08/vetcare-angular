@@ -10,7 +10,7 @@ import { loaded } from '../../../shared/loaded';
 import { revealErrors } from '../../auth/ui/form-utils';
 import { injectAction } from '../data/action';
 import { ManageApi } from '../data/manage-api';
-import { ManagedService } from '../data/manage.models';
+import { ManagedService, freeServiceCode } from '../data/manage.models';
 import { ActionNotice, EmptyState } from '../ui/notices';
 
 const notBlank = (control: AbstractControl<string>): ValidationErrors | null =>
@@ -72,7 +72,7 @@ const duration = (control: AbstractControl<number | null>): ValidationErrors | n
         <vc-action-notice class="sm:col-span-2" [failure]="action.failure()" />
         <div class="flex flex-wrap gap-2 sm:col-span-2">
           <button hlmBtn type="submit" [disabled]="action.busy()">{{ t('manage.save') }}</button>
-          <button hlmBtn type="button" variant="outline" (click)="close()">{{ t('manage.cancel') }}</button>
+          <button hlmBtn type="button" variant="outline" [disabled]="action.busy()" (click)="close()">{{ t('manage.cancel') }}</button>
         </div>
       </form>
     } @else {
@@ -101,7 +101,7 @@ const duration = (control: AbstractControl<number | null>): ValidationErrors | n
                 </span>
               }
               <div class="flex gap-2">
-                <button hlmBtn variant="outline" type="button" [attr.aria-label]="t('manage.editItem', { name: service.name })" (click)="open(service)">
+                <button hlmBtn variant="outline" type="button" [attr.aria-label]="t('manage.editItem', { name: service.name })" [disabled]="action.busy()" (click)="open(service)">
                   {{ t('manage.edit') }}
                 </button>
                 <button hlmBtn variant="outline" type="button" [disabled]="action.busy()" (click)="toggle(service)">
@@ -159,7 +159,14 @@ export class ServicesPage {
       return;
     }
     const input = { name: name.trim(), description: description.trim() || null, durationMinutes };
-    const write = target.service ? this.api.updateService(target.service.id, input) : this.api.createService(input);
+    const others = (this.services.data() ?? []).filter((s) => s.id !== target.service?.id);
+    if (others.some((s) => s.name.toLowerCase() === input.name.toLowerCase())) {
+      this.action.fail(this.t('manage.services.duplicate'));
+      return;
+    }
+    const write = target.service
+      ? this.api.updateService(target.service.id, input)
+      : this.api.createService(freeServiceCode(input.name, new Set(others.map((s) => s.code))), input);
     if (await this.action.run(write, this.t('manage.services.conflict'))) {
       this.editing.set(null);
       this.services.reload();

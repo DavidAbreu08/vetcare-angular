@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { ApiEnvelope, unwrapResult } from '../../../core/http/api-envelope';
-import { ApiError } from '../../../core/http/api-error';
+import { InvalidResponseError } from '../../../core/http/api-error';
 import { API_BASE_URL } from '../../../core/http/api-url';
 import { Availability, Reservation } from '../../../shared/reservation';
 import { CatalogItem, mapList, toCatalogItem } from '../../../shared/read';
@@ -80,6 +80,6 @@ export class TutorApi {
 
 function requireAnimal(raw: unknown): Animal {
   const animal = toAnimal(raw);
-  if (!animal) throw new ApiError(0, null, 'Invalid animal response');
+  if (!animal) throw new InvalidResponseError('Invalid animal response');
   return animal;
 }

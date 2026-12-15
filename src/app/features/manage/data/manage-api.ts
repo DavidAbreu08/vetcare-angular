@@ -4,15 +4,17 @@ import { Observable, map } from 'rxjs';
 import { ApiEnvelope, expectNoContent, unwrapResult } from '../../../core/http/api-envelope';
 import { API_BASE_URL } from '../../../core/http/api-url';
 import { CatalogItem, mapList, toCatalogItem } from '../../../shared/read';
-import { Availability, Reservation } from '../../../shared/reservation';
+import { Availability } from '../../../shared/reservation';
 import {
   Employee,
   EmployeeInput,
   ManagedService,
+  PendingReservation,
+  Person,
   ServiceInput,
-  serviceCode,
   toEmployee,
   toManagedService,
+  toPerson,
   toQualifiedIds,
 } from './manage.models';
 
@@ -31,12 +33,17 @@ export class ManageApi {
     return this.list('/services', toManagedService);
   }
 
-  createService(input: ServiceInput): Observable<void> {
-    return this.write('POST', '/services', { ...input, code: serviceCode(input.name) });
+  createService(code: string, input: ServiceInput): Observable<void> {
+    return this.write('POST', '/services', { ...input, code });
   }
 
   updateService(id: string, changes: Partial<ServiceInput & { isActive: boolean }>): Observable<void> {
     return this.write('PATCH', `/services/${id}`, changes);
+  }
+
+  /** Who is qualified for a service and takes appointments, free or not. */
+  serviceEmployees(id: string): Observable<Person[]> {
+    return this.get<unknown>(`/services/${id}/employees`).pipe(map((raw) => mapList(raw, toPerson)));
   }
 
   species(): Observable<CatalogItem[]> {
@@ -84,8 +91,8 @@ export class ManageApi {
     return this.write('PUT', `/employees/${employeeId}/services`, { serviceIds });
   }
 
-  pendingReservations(from: string): Observable<Reservation[]> {
-    return this.get<Reservation[]>('/reservations', { status: 'PENDING', from, take: PAGE });
+  pendingReservations(from: string): Observable<PendingReservation[]> {
+    return this.get<PendingReservation[]>('/reservations', { status: 'PENDING', from, take: PAGE });
   }
 
   availability(date: string, serviceId: string): Observable<Availability> {

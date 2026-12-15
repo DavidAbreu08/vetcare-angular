@@ -1,11 +1,11 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideChevronLeft, lucideChevronRight } from '@ng-icons/lucide';
+import { lucideChevronLeft, lucideChevronRight, lucideRefreshCw } from '@ng-icons/lucide';
 import { HlmButton } from '@ui/button';
-import { filter, fromEvent } from 'rxjs';
+import { filter, fromEvent, interval, merge } from 'rxjs';
 import { SessionStore } from '../../../core/auth/session.store';
 import { injectT } from '../../../core/i18n/i18n';
 import { ClinicFormat } from '../../../shared/clinic-format';
@@ -13,14 +13,23 @@ import { clinicToday } from '../../../shared/clinic-time';
 import { LoadState } from '../../../shared/load-state';
 import { loaded } from '../../../shared/loaded';
 import { ClinicApi } from '../data/clinic-api';
+import { ClinicReservation } from '../data/clinic.models';
 import { arrangeDay, dayOrToday, dayRange, shiftDay } from '../data/day';
 import { injectNow } from '../data/now';
 import { AgendaRow } from '../ui/agenda-row';
 
+/** The API does not push changes, so an agenda left on screen is read again this often. */
+const REFRESH_MS = 60_000;
+
+interface Agenda {
+  key: string | undefined;
+  list: ClinicReservation[] | null;
+}
+
 @Component({
   selector: 'vc-clinic-day',
   imports: [RouterLink, NgIcon, HlmButton, LoadState, AgendaRow],
-  providers: [provideIcons({ lucideChevronLeft, lucideChevronRight })],
+  providers: [provideIcons({ lucideChevronLeft, lucideChevronRight, lucideRefreshCw })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
@@ -36,10 +45,16 @@ import { AgendaRow } from '../ui/agenda-row';
         <a hlmBtn variant="outline" routerLink="/clinica" [queryParams]="{ dia: following() }" [attr.aria-label]="t('clinic.day.next')">
           <ng-icon name="lucideChevronRight" aria-hidden="true" />
         </a>
+        <button hlmBtn variant="outline" type="button" [attr.aria-label]="t('clinic.day.refresh')" (click)="reload()">
+          <ng-icon name="lucideRefreshCw" aria-hidden="true" />
+        </button>
       </nav>
     </div>
 
     @if (day(); as d) {
+      @if (failure()) {
+        <p role="alert" class="mb-4 rounded-lg bg-danger-soft p-3">{{ t('clinic.day.stale') }}</p>
+      }
       @if (d.agenda.length) {
         <ul class="mb-4 flex flex-wrap gap-2 text-small text-ink-muted">
           @for (stat of stats(); track stat.label) {
@@ -75,7 +90,7 @@ import { AgendaRow } from '../ui/agenda-row';
         </ul>
       }
     } @else {
-      <vc-load-state [error]="employeeId.error() ?? reservations.error()" (retry)="reload()" />
+      <vc-load-state [error]="failure()" (retry)="reload()" />
     }
   `,
 })
@@ -110,8 +125,15 @@ export class DayPage {
       },
     }),
   );
+  protected readonly failure = computed(() => this.employeeId.error() ?? this.reservations.error());
+  /** The last agenda read for this person and day: a refresh that fails must not take it off the screen. */
+  private readonly latest = linkedSignal<Agenda, Agenda>({
+    source: () => ({ key: this.request(), list: this.reservations.data() }),
+    computation: (current, previous) =>
+      !current.list && previous && previous.value.key === current.key ? previous.value : current,
+  });
   protected readonly day = computed(() => {
-    const list = this.reservations.data();
+    const { list } = this.latest();
     return list && arrangeDay(list, this.now());
   });
   protected readonly stats = computed(() => {
@@ -126,9 +148,9 @@ export class DayPage {
   });
 
   constructor() {
-    // A tablet wakes up with an old agenda: read it again when the person comes back to it.
+    // Read it again on a screen left open, and at once when the person comes back to it.
     const document = inject(DOCUMENT);
-    fromEvent(document, 'visibilitychange')
+    merge(fromEvent(document, 'visibilitychange'), interval(REFRESH_MS))
       .pipe(
         filter(() => document.visibilityState === 'visible'),
         takeUntilDestroyed(),

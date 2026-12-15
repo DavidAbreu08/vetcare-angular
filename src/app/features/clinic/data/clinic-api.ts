@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { ApiEnvelope, unwrapResult } from '../../../core/http/api-envelope';
-import { ApiError } from '../../../core/http/api-error';
+import { InvalidResponseError } from '../../../core/http/api-error';
 import { API_BASE_URL } from '../../../core/http/api-url';
 import { ClinicReservation } from './clinic.models';
 
@@ -20,7 +20,7 @@ export class ClinicApi {
     return this.http.get<ApiEnvelope<{ id?: unknown } | null>>(`${this.base}/employees/me`).pipe(
       unwrapResult(),
       map((profile) => {
-        if (typeof profile?.id !== 'string') throw new ApiError(0, null, 'Invalid employee profile');
+        if (typeof profile?.id !== 'string') throw new InvalidResponseError('Invalid employee profile');
         return profile.id;
       }),
     );

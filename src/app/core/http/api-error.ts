@@ -41,6 +41,18 @@ export class ApiError extends Error {
   }
 }
 
+/** The server answered, but not in a shape the app can read. Not a connection problem, so it must not be shown as one. */
+export class InvalidResponseError extends ApiError {
+  constructor(detail: string) {
+    super(0, null, detail);
+    this.name = 'InvalidResponseError';
+  }
+
+  override get isNetworkError(): boolean {
+    return false;
+  }
+}
+
 const ERROR_METADATA = new Set<string>([
   'NOT_FOUND',
   'INVALID_VALUE',

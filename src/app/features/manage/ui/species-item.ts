@@ -8,12 +8,13 @@ import { CatalogItem } from '../../../shared/read';
 import { injectAction } from '../data/action';
 import { ManageApi } from '../data/manage-api';
 import { AddName } from './add-name';
+import { ConfirmDelete } from './confirm-delete';
 import { ActionNotice } from './notices';
 
 /** A species that opens to show its breeds, read only then. */
 @Component({
   selector: 'vc-species-item',
-  imports: [HlmButton, LoadState, AddName, ActionNotice],
+  imports: [HlmButton, LoadState, AddName, ActionNotice, ConfirmDelete],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
@@ -35,7 +36,7 @@ import { ActionNotice } from './notices';
                       class="flex size-9 items-center justify-center rounded-pill text-ink-muted hover:text-danger"
                       [disabled]="action.busy()"
                       [attr.aria-label]="t('manage.deleteItem', { name: breed.name })"
-                      (click)="removeBreed(breed)"
+                      (click)="deletion.ask(breed)"
                     >
                       ✕
                     </button>
@@ -59,9 +60,10 @@ import { ActionNotice } from './notices';
           (add)="addBreed($event)"
         />
         <vc-action-notice [failure]="action.failure()" />
-        <button hlmBtn variant="destructive" type="button" class="justify-self-start" [disabled]="action.busy()" (click)="removeSpecies()">
+        <button hlmBtn variant="destructive" type="button" class="justify-self-start" [disabled]="action.busy()" (click)="deletion.ask(species())">
           {{ t('manage.deleteItem', { name: species().name }) }}
         </button>
+        <vc-confirm-delete #deletion [headingId]="'delete-' + species().id" (confirmed)="remove($event)" />
       </div>
     </details>
   `,
@@ -88,13 +90,17 @@ export class SpeciesItem {
     }
   }
 
-  protected async removeBreed(breed: CatalogItem): Promise<void> {
+  protected remove(item: CatalogItem): Promise<void> {
+    return item.id === this.species().id ? this.removeSpecies() : this.removeBreed(item);
+  }
+
+  private async removeBreed(breed: CatalogItem): Promise<void> {
     if (await this.action.run(this.api.deleteBreed(breed.id), this.t('manage.species.inUse', { name: breed.name }))) {
       this.breeds.reload();
     }
   }
 
-  protected async removeSpecies(): Promise<void> {
+  private async removeSpecies(): Promise<void> {
     const { id, name } = this.species();
     if (await this.action.run(this.api.deleteSpecies(id), this.t('manage.species.inUse', { name }))) this.removed.emit();
   }

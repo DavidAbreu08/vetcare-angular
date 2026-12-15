@@ -60,7 +60,7 @@ const phone = (control: AbstractControl<string>): ValidationErrors | null =>
         <vc-action-notice class="sm:col-span-2" [failure]="action.failure()" />
         <div class="flex flex-wrap gap-2 sm:col-span-2">
           <button hlmBtn type="submit" [disabled]="action.busy()">{{ t('manage.save') }}</button>
-          <button hlmBtn type="button" variant="outline" (click)="adding.set(false)">{{ t('manage.cancel') }}</button>
+          <button hlmBtn type="button" variant="outline" [disabled]="action.busy()" (click)="adding.set(false)">{{ t('manage.cancel') }}</button>
         </div>
       </form>
     } @else {

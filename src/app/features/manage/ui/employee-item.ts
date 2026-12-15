@@ -17,7 +17,7 @@ import { ActionNotice } from './notices';
   host: { class: 'block' },
   template: `
     @let e = employee();
-    <details #box (toggle)="open.set(box.open)">
+    <details #box (toggle)="box.open && opened.set(true)">
       <summary class="min-h-tap-min cursor-pointer px-4 py-3 -outline-offset-2 hover:bg-surface-sunk">
         <span class="font-display font-extrabold break-words">{{ e.name ?? e.email ?? '—' }}</span>
         <span class="ml-2 text-small text-ink-muted">
@@ -78,12 +78,14 @@ export class EmployeeItem {
   readonly services = input.required<readonly ManagedService[]>();
   readonly updated = output<void>();
 
-  protected readonly open = signal(false);
+  /** Stays true after closing, so closing does not throw away a choice that was not saved. */
+  protected readonly opened = signal(false);
   protected readonly saved = signal(false);
   protected readonly current = loaded(
     rxResource({
-      params: () => (this.open() && this.services().length ? { id: this.employee().id, services: this.services() } : undefined),
-      stream: ({ params }) => this.api.qualifiedIds(params.id, new Set(params.services.map((s) => s.id))),
+      // Only the id: a new copy of the same person must not read the services again and undo the choice.
+      params: () => (this.opened() && this.services().length ? this.employee().id : undefined),
+      stream: ({ params }) => this.api.qualifiedIds(params, new Set(this.services().map((s) => s.id))),
     }),
   );
   protected readonly selected = linkedSignal<string[] | null>(() => this.current.data());
@@ -109,6 +111,9 @@ export class EmployeeItem {
     const write = this.api.setQualifiedIds(this.employee().id, ids);
     if (await this.action.run(write, this.t('manage.team.servicesConflict'))) {
       this.saved.set(true);
+      this.current.reload();
+    } else if (this.action.conflicted()) {
+      // Saving replaces the whole list, so it must start from what the API has now.
       this.current.reload();
     }
   }
