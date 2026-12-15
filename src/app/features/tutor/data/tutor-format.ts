@@ -1,47 +1,11 @@
-import { Injectable, inject } from '@angular/core';
-import { I18n } from '../../../core/i18n/i18n';
-import { CLINIC_TIME_ZONE, ageOf } from './schedule';
+import { Injectable } from '@angular/core';
+import { ClinicFormat } from '../../../shared/clinic-format';
+import { ageOf } from './schedule';
 import { Animal } from './tutor.models';
 
-/** Dates, ages and labels of the portal, in the current language and always in clinic time. */
+/** Ages and labels of the portal, on top of the shared dates. */
 @Injectable({ providedIn: 'root' })
-export class TutorFormat {
-  private readonly i18n = inject(I18n);
-
-  private format(value: Date, options: Intl.DateTimeFormatOptions): string {
-    return new Intl.DateTimeFormat(this.i18n.locale(), { timeZone: CLINIC_TIME_ZONE, ...options }).format(value);
-  }
-
-  /** "quinta-feira, 17 de dezembro" */
-  longDate(iso: string): string {
-    return this.format(new Date(iso), { weekday: 'long', day: 'numeric', month: 'long' });
-  }
-
-  time(iso: string): string {
-    return this.format(new Date(iso), { hour: '2-digit', minute: '2-digit' });
-  }
-
-  dateTime(iso: string): string {
-    return this.format(new Date(iso), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  }
-
-  weekday(iso: string): string {
-    return this.format(new Date(iso), { weekday: 'short' }).replace('.', '');
-  }
-
-  dayNumber(iso: string): string {
-    return this.format(new Date(iso), { day: 'numeric' });
-  }
-
-  month(iso: string): string {
-    return this.format(new Date(iso), { month: 'short' }).replace('.', '');
-  }
-
-  /** A calendar date (YYYY-MM-DD) as an instant that falls on that day in clinic time. */
-  noon(date: string): string {
-    return `${date}T12:00:00Z`;
-  }
-
+export class TutorFormat extends ClinicFormat {
   birthDate(date: string): string {
     return this.format(new Date(this.noon(date)), { day: 'numeric', month: 'long', year: 'numeric' });
   }

@@ -5,8 +5,8 @@ import { lucideChevronRight, lucidePlus } from '@ng-icons/lucide';
 import { injectT } from '../../../core/i18n/i18n';
 import { TutorFormat } from '../data/tutor-format';
 import { injectAnimals } from '../data/tutor-resources';
-import { AnimalAvatar } from '../ui/animal-avatar';
-import { LoadState } from '../ui/load-state';
+import { AnimalAvatar } from '../../../shared/animal-avatar';
+import { LoadState } from '../../../shared/load-state';
 
 @Component({
   selector: 'vc-tutor-animals',

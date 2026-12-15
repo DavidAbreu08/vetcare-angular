@@ -1,6 +1,5 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard, landingGuard, noAccessGuard, roleGuard } from './core/auth/auth.guards';
-import { placeholderArea } from './features/areas/area.routes';
 
 /**
  * Public: /auth/* (sign in, sign up, password recovery; reset-password is the target of the backend emails).
@@ -46,12 +45,12 @@ export const routes: Routes = [
   {
     path: 'clinica',
     canMatch: [authGuard, roleGuard('EMPLOYEE')],
-    loadChildren: () => placeholderArea('areas.clinic', '/clinica'),
+    loadChildren: () => import('./features/clinic/clinic.routes').then((m) => m.clinicRoutes),
   },
   {
     path: 'gestao',
     canMatch: [authGuard, roleGuard('ADMIN')],
-    loadChildren: () => placeholderArea('areas.manage', '/gestao'),
+    loadChildren: () => import('./features/manage/manage.routes').then((m) => m.manageRoutes),
   },
   {
     path: 'conta',

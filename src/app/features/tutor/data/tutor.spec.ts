@@ -1,5 +1,8 @@
-import { ageOf, bookingDays, clinicToday, mergeSlots, splitReservations } from './schedule';
-import { Reservation, ReservationStatus, mapList, toAnimal, toServiceItem } from './tutor.models';
+import { clinicToday } from '../../../shared/clinic-time';
+import { Reservation, ReservationStatus } from '../../../shared/reservation';
+import { ageOf, bookingDays, mergeSlots, splitReservations } from './schedule';
+import { mapList } from '../../../shared/read';
+import { toAnimal, toServiceItem } from './tutor.models';
 
 const reservation = (id: string, startAt: string, status: ReservationStatus): Reservation => ({
   id,

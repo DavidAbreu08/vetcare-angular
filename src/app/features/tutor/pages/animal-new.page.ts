@@ -13,11 +13,11 @@ import { toApiError } from '../../../core/http/api-error';
 import { genericErrorMessage } from '../../../core/http/error-message';
 import { I18n, injectT } from '../../../core/i18n/i18n';
 import { revealErrors } from '../../auth/ui/form-utils';
-import { clinicToday } from '../data/schedule';
+import { clinicToday } from '../../../shared/clinic-time';
 import { TutorApi } from '../data/tutor-api';
-import { loaded } from '../data/tutor-resources';
-import { BackLink } from '../ui/back-link';
-import { LoadState } from '../ui/load-state';
+import { loaded } from '../../../shared/loaded';
+import { BackLink } from '../../../shared/back-link';
+import { LoadState } from '../../../shared/load-state';
 
 const notBlank = (control: AbstractControl<string>): ValidationErrors | null =>
   control.value.trim() ? null : { required: true };

@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core
 import { RouterLink } from '@angular/router';
 import { injectT } from '../../../core/i18n/i18n';
 import { TutorFormat } from '../data/tutor-format';
-import { Reservation } from '../data/tutor.models';
-import { StatusPill } from './status-pill';
+import { Reservation } from '../../../shared/reservation';
+import { StatusPill } from '../../../shared/status-pill';
 
 @Component({
   selector: 'vc-reservation-row',

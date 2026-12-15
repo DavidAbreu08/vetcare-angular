@@ -5,8 +5,8 @@ import { SessionStore } from '../../../core/auth/session.store';
 import { injectT } from '../../../core/i18n/i18n';
 import { TutorFormat } from '../data/tutor-format';
 import { injectAnimals, injectReservations } from '../data/tutor-resources';
-import { AnimalAvatar } from '../ui/animal-avatar';
-import { LoadState } from '../ui/load-state';
+import { AnimalAvatar } from '../../../shared/animal-avatar';
+import { LoadState } from '../../../shared/load-state';
 import { ReservationRow } from '../ui/reservation-row';
 
 @Component({
@@ -28,7 +28,7 @@ import { ReservationRow } from '../ui/reservation-row';
           <span class="flex items-center justify-between gap-2 text-small">
             {{ next.employee?.name ?? t('tutor.reservation.toAssign') }}
             <span class="rounded-pill bg-white/20 px-2.5 py-0.5 font-bold">
-              {{ t(next.status === 'CONFIRMED' ? 'tutor.status.CONFIRMED' : 'tutor.status.PENDING') }}
+              {{ t(next.status === 'CONFIRMED' ? 'reservationStatus.CONFIRMED' : 'reservationStatus.PENDING') }}
             </span>
           </span>
         </a>

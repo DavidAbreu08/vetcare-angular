@@ -1,34 +1,6 @@
-/** Types from the published OpenAPI schemas (ReservationResponseDto, AvailabilityResponseDto, Create*Dto). */
-export type ReservationStatus = 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
+import { CatalogItem, isRaw, label, text, toCatalogItem } from '../../../shared/read';
 
-export interface Reservation {
-  id: string;
-  animalId: string;
-  /** Null for reservations older than the services catalog. */
-  service: { id: string; name: string; durationMinutes: number } | null;
-  startAt: string;
-  endAt: string;
-  status: ReservationStatus;
-  reason: string | null;
-  createdAt: string;
-  confirmedAt: string | null;
-  cancelledAt: string | null;
-  employee?: { name?: string } | null;
-  animal?: { name?: string } | null;
-}
-
-export interface Availability {
-  date: string;
-  employees: { employeeId: string; name: string; slots: Slot[] }[];
-}
-
-export interface Slot {
-  startAt: string;
-  endAt: string;
-  /** Clinic local time, HH:mm. */
-  localStart: string;
-}
-
+/** Types from the published OpenAPI schemas (Create*Dto). */
 export interface CreateReservation {
   animalId: string;
   serviceId: string;
@@ -62,11 +34,6 @@ export interface Animal {
   microchip: string | null;
 }
 
-export interface CatalogItem {
-  id: string;
-  name: string;
-}
-
 export interface ServiceItem extends CatalogItem {
   durationMinutes: number | null;
   description: string | null;
@@ -76,11 +43,6 @@ export interface ClinicHours {
   /** Open weekdays, 1 = Monday. */
   days: number[];
 }
-
-type Raw = Record<string, unknown>;
-const isRaw = (value: unknown): value is Raw => typeof value === 'object' && value !== null;
-const text = (value: unknown): string | null => (typeof value === 'string' && value.trim() ? value.trim() : null);
-const label = (value: unknown): string | null => (isRaw(value) ? text(value['name']) : text(value));
 
 export function toAnimal(raw: unknown): Animal | null {
   if (!isRaw(raw)) return null;
@@ -99,12 +61,6 @@ export function toAnimal(raw: unknown): Animal | null {
   };
 }
 
-export function toCatalogItem(raw: unknown): CatalogItem | null {
-  const id = isRaw(raw) ? text(raw['id']) : null;
-  const name = isRaw(raw) ? text(raw['name']) : null;
-  return id && name ? { id, name } : null;
-}
-
 export function toServiceItem(raw: unknown): ServiceItem | null {
   const item = toCatalogItem(raw);
   if (!item || !isRaw(raw)) return null;
@@ -114,10 +70,4 @@ export function toServiceItem(raw: unknown): ServiceItem | null {
     durationMinutes: typeof duration === 'number' ? duration : null,
     description: text(raw['description']),
   };
-}
-
-/** Maps a list and drops entries that cannot be shown. A result that is not a list is a contract error. */
-export function mapList<T>(raw: unknown, map: (item: unknown) => T | null): T[] {
-  if (!Array.isArray(raw)) throw new Error('Expected a list');
-  return raw.map(map).filter((item): item is T => item !== null);
 }

@@ -4,20 +4,9 @@ import { Observable, map } from 'rxjs';
 import { ApiEnvelope, unwrapResult } from '../../../core/http/api-envelope';
 import { ApiError } from '../../../core/http/api-error';
 import { API_BASE_URL } from '../../../core/http/api-url';
-import {
-  Animal,
-  Availability,
-  CatalogItem,
-  ClinicHours,
-  CreateAnimal,
-  CreateReservation,
-  Reservation,
-  ServiceItem,
-  mapList,
-  toAnimal,
-  toCatalogItem,
-  toServiceItem,
-} from './tutor.models';
+import { Availability, Reservation } from '../../../shared/reservation';
+import { CatalogItem, mapList, toCatalogItem } from '../../../shared/read';
+import { Animal, ClinicHours, CreateAnimal, CreateReservation, ServiceItem, toAnimal, toServiceItem } from './tutor.models';
 
 /** Largest page the API allows. A tutor is not expected to reach it. */
 const PAGE = 100;

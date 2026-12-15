@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { injectT } from '../../../core/i18n/i18n';
-import { ReservationStatus } from '../data/tutor.models';
+import { injectT } from '../core/i18n/i18n';
+import { ReservationStatus } from './reservation';
 
 const COLORS: Record<ReservationStatus, string> = {
   PENDING: 'bg-status-pending-bg text-status-pending',
@@ -24,5 +24,5 @@ export class StatusPill {
   protected readonly t = injectT();
   readonly status = input.required<ReservationStatus>();
   protected readonly color = computed(() => COLORS[this.status()]);
-  protected readonly label = computed(() => `tutor.status.${this.status()}` as const);
+  protected readonly label = computed(() => `reservationStatus.${this.status()}` as const);
 }

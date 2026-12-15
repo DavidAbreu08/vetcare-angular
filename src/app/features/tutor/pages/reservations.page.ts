@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { HlmButton } from '@ui/button';
 import { injectT } from '../../../core/i18n/i18n';
 import { injectReservations } from '../data/tutor-resources';
-import { LoadState } from '../ui/load-state';
+import { LoadState } from '../../../shared/load-state';
 import { ReservationRow } from '../ui/reservation-row';
 
 @Component({

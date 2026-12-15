@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { HlmButton } from '@ui/button';
-import { toApiError } from '../../../core/http/api-error';
-import { genericErrorMessage } from '../../../core/http/error-message';
-import { I18n, injectT } from '../../../core/i18n/i18n';
+import { toApiError } from '../core/http/api-error';
+import { genericErrorMessage } from '../core/http/error-message';
+import { I18n, injectT } from '../core/i18n/i18n';
 
 /** What a screen shows while its data is not there: a skeleton, or the failure with a way out. */
 @Component({

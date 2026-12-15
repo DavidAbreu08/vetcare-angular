@@ -5,10 +5,10 @@ import { HlmButton } from '@ui/button';
 import { injectT } from '../../../core/i18n/i18n';
 import { TutorApi } from '../data/tutor-api';
 import { TutorFormat } from '../data/tutor-format';
-import { loaded } from '../data/tutor-resources';
-import { AnimalAvatar } from '../ui/animal-avatar';
-import { BackLink } from '../ui/back-link';
-import { LoadState } from '../ui/load-state';
+import { loaded } from '../../../shared/loaded';
+import { AnimalAvatar } from '../../../shared/animal-avatar';
+import { BackLink } from '../../../shared/back-link';
+import { LoadState } from '../../../shared/load-state';
 
 /** Animal profile. TODO: health (measurements), visits and co-tutors, once there is data to show. */
 @Component({

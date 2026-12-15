@@ -1,19 +1,11 @@
 import { DateTime } from 'luxon';
-import { Availability, Reservation, Slot } from './tutor.models';
-
-/** The API works in clinic time (availability dates are Europe/Lisbon), whatever the tutor's device says. */
-export const CLINIC_TIME_ZONE = 'Europe/Lisbon';
+import { CLINIC_TIME_ZONE, clinicNow } from '../../../shared/clinic-time';
+import { Availability, Reservation, Slot } from '../../../shared/reservation';
 
 export interface BookingDay {
   /** YYYY-MM-DD in clinic time. */
   date: string;
   open: boolean;
-}
-
-const clinicNow = (now: Date): DateTime => DateTime.fromJSDate(now, { zone: CLINIC_TIME_ZONE });
-
-export function clinicToday(now = new Date()): string {
-  return clinicNow(now).toFormat('yyyy-MM-dd');
 }
 
 export function bookingDays(openWeekdays: readonly number[], count: number, now = new Date()): BookingDay[] {

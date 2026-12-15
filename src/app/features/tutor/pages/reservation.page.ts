@@ -9,10 +9,10 @@ import { I18n, injectT } from '../../../core/i18n/i18n';
 import { isActive } from '../data/schedule';
 import { TutorApi } from '../data/tutor-api';
 import { TutorFormat } from '../data/tutor-format';
-import { loaded } from '../data/tutor-resources';
-import { BackLink } from '../ui/back-link';
-import { LoadState } from '../ui/load-state';
-import { StatusPill } from '../ui/status-pill';
+import { loaded } from '../../../shared/loaded';
+import { BackLink } from '../../../shared/back-link';
+import { LoadState } from '../../../shared/load-state';
+import { StatusPill } from '../../../shared/status-pill';
 
 @Component({
   selector: 'vc-tutor-reservation',
