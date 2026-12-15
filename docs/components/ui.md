@@ -34,5 +34,17 @@ verificado_em: 3913460
   - `hlm-button`: tamanho `default` e o novo `block` usam `--control-h` e `--control-px`; texto a negrito com `--control-font`.
   - `hlm-input`: altura `--control-h`, fundo `card` e texto sempre a 16px (`text-base`), para o telemóvel não fazer zoom.
 - Ícones: Lucide via `@ng-icons/lucide`.
-- Fora do Spartan: `vc-brand-mark` (`src/app/shared/brand-mark.ts`) é o símbolo da marca. É decorativo, por isso o nome vai sempre ao lado.
+
+## Componentes próprios partilhados
+
+Em `src/app/shared/`, fora do Spartan:
+
+| Componente | Para quê |
+|---|---|
+| `vc-brand-mark` | Símbolo da marca. É decorativo, por isso o nome vai sempre ao lado |
+| `vc-status-pill` | Estado de uma marcação: cor, ponto e texto, sempre os três |
+| `vc-load-state` | Carregamento, ou erro com "Tentar de novo" |
+| `vc-back-link` | Voltar à página anterior na hierarquia, com `queryParams` opcionais |
+| `vc-animal-avatar` | Inicial do animal. É decorativo |
+| `vc-account-actions` | Conta e "Sair", nas molduras da Clínica e do Backoffice |
 <!-- project-docs:fim -->

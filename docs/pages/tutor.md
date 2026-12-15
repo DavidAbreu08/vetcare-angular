@@ -27,15 +27,15 @@ verificado_em: 3913460
 ## Dados
 
 - `data/tutor-api.ts` (`TutorApi`) tem um método por operação da API.
-- `data/tutor-resources.ts`: cada ecrã carrega os seus dados com `rxResource`, com o id do utilizador como parâmetro. Não há cache partilhada, por isso nada sobrevive ao fim da sessão.
+- `data/tutor-resources.ts`: cada ecrã carrega os seus dados com `rxResource` e `loaded` (`shared/loaded.ts`), com o id do utilizador como parâmetro. Não há cache partilhada, por isso nada sobrevive ao fim da sessão.
 - As listas filtram por `ownerId` e `clientId` do próprio, para quem também é da equipa ver só o que é seu.
 - As marcações são lidas em dois pedidos (a partir de agora e até agora), com 100 resultados no máximo em cada um. A ordem devolvida pela API é `[não verificado]`; a app ordena o que recebe.
 - `data/tutor.models.ts`: os animais e os catálogos são lidos de forma defensiva, porque o contrato não publica o schema dessas respostas. A espécie e a raça são aceites como objeto com `name` ou como texto: `[não verificado]` com a API real.
-- `ui/load-state.ts` mostra o carregamento ou o erro com "Tentar de novo". Num item, 400, 403 e 404 mostram "não encontrámos".
+- `shared/load-state.ts` mostra o carregamento ou o erro com "Tentar de novo". Num item, 400, 403 e 404 mostram "não encontrámos".
 
 ## Regras
 
-- **Horas.** Todas as datas e horas são apresentadas em `Europe/Lisbon`, seja qual for o fuso do dispositivo (`data/schedule.ts`, `data/tutor-format.ts`).
+- **Horas.** Todas as datas e horas são apresentadas em `Europe/Lisbon`, seja qual for o fuso do dispositivo (`shared/clinic-time.ts`, `shared/clinic-format.ts`).
 - **Próximas.** Só marcações `PENDING` ou `CONFIRMED` no futuro. O resto fica em "Anteriores".
 - **Assistente.**
   - Passos: animal → serviço → dia e hora → revisão. O passo do animal é saltado se só houver um, ou se o `?animal=` for válido.

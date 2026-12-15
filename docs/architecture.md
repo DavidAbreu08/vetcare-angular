@@ -39,8 +39,8 @@ Rotas em `src/app/app.routes.ts`, todas lazy. Os guards são `canMatch`: o códi
 | `/auth/login`, `/auth/register` | `guestGuard` | Ver [pages/auth.md](pages/auth.md) |
 | `/auth/forgot-password`, `/auth/reset-password` | — | Ver [pages/auth.md](pages/auth.md) |
 | `/tutor` | `authGuard`, `roleGuard('CLIENT')` | Portal do Tutor. Ver [pages/tutor.md](pages/tutor.md) |
-| `/clinica` | `authGuard`, `roleGuard('EMPLOYEE')` | Esqueleto. Ver [pages/areas.md](pages/areas.md) |
-| `/gestao` | `authGuard`, `roleGuard('ADMIN')` | Esqueleto |
+| `/clinica` | `authGuard`, `roleGuard('EMPLOYEE')` | Área da Clínica. Ver [pages/clinic.md](pages/clinic.md) |
+| `/gestao` | `authGuard`, `roleGuard('ADMIN')` | Backoffice. Ver [pages/manage.md](pages/manage.md) |
 | `/conta` | `authGuard` | Conta: alterar password, sair em todos os dispositivos |
 | `/sem-acesso` | `noAccessGuard` | Conta autenticada sem papel |
 | `/login`, `**` | — | Redireciona para `auth/login` e `''` |
@@ -101,8 +101,8 @@ TODO(multi-org): resolver a organização pelo endereço, pertenças no utilizad
 | `core/http` | `API_BASE_URL`, `isApiRequest`, envelope (`unwrapResult`, `expectNoContent`), `ApiError`/`toApiError` com `Retry-After`, mensagens de erro genéricas, `createCooldown`, `waitText` |
 | `core/auth` | `AuthApi` (um método por operação), `SessionStore`, interceptor, guards, regras de encaminhamento, política de password |
 | `core/i18n` | `I18n` e dicionários tipados (ver abaixo) |
-| `features/<área>` | Páginas e peças de cada área: `auth`, `account`, `tutor`, `areas` |
-| `shared` | Peças próprias usadas por várias áreas (`vc-brand-mark`) |
+| `features/<área>` | Páginas e peças de cada área: `auth`, `account`, `tutor`, `clinic`, `manage`, `areas` |
+| `shared` | O que várias áreas usam: componentes próprios (ver [components/ui.md](components/ui.md)), horas da clínica (`clinic-time.ts`, `clinic-format.ts`), `loaded.ts`, tipos da marcação e da disponibilidade (`reservation.ts`) e leitura de respostas sem schema (`read.ts`) |
 | `ui` | Componentes Spartan helm (`@ui/*`). Ver [components/ui.md](components/ui.md) |
 
 ## i18n
@@ -128,6 +128,8 @@ Vitest com jsdom (`npm test` → `ng test`, builder `@angular/build:unit-test`).
 - `core/auth/session.cross-tab.spec.ts` (BroadcastChannel real)
 - `core/auth/auth.guards.spec.ts`
 - `features/tutor/data/tutor.spec.ts` (regras de horário e leitura das respostas)
+- `features/clinic/data/day.spec.ts` (regras do dia do profissional)
+- `features/manage/data/manage.spec.ts` (código do serviço e leitura das respostas)
 
-Resultado em 3913460: 73 testes passam.
+Resultado em 2026-12-15, com a Área da Clínica e o Backoffice ainda por commitar: 82 testes passam.
 <!-- project-docs:fim -->
