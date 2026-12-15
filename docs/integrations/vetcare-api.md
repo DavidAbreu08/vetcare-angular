@@ -4,13 +4,13 @@ descricao: Base URL e proxy, operações consumidas e correspondência com o con
 cobre: [src/app/core/http/**, src/app/core/auth/auth-api.ts, src/app/core/auth/auth-context.ts, src/app/core/auth/auth.interceptor.ts, src/environments/**, proxy.conf.json]
 visibilidade: interna
 estado: verificado
-verificado_em: 4bb0ce2
+verificado_em: 046897b
 ---
 
 # Integração com a VetCare API
 
 <!-- project-docs:inicio -->
-Contrato consumido: `../api-vetcare-angular/docs/public/openapi.json` (ver `docs/component.yaml`). Foi validado contra o contrato local no commit `7dc2643` do backend (branch `feat/auth-session-v2`, ainda não integrado), versão `0.0.1`, em 2026-12-13.
+Contrato consumido: `../api-vetcare-angular/docs/public/openapi.json` (ver `docs/component.yaml`). Foi validado contra o contrato local no commit `bc55374` do backend (branch `feat/auth-session-v2`, ainda não integrado), versão `0.0.1`, em 2026-12-15.
 
 Para consultar uma operação: `node docs/tools/docs-find.mjs route <path> [método] --repo ../api-vetcare-angular`.
 
@@ -36,6 +36,8 @@ Todas existem no contrato com o método e o path indicados (✓). Paths relativo
 | `resetPassword` | `PUT /auth/reset-password` | `public` | ✓ 200; 400, 429 |
 | `register` | `POST /users` | `public` | ✓ 201; 400, 409, 429 |
 
+- Todas declaram também 415 `HTTP_ERROR` (corpo que não é `application/json`) e 500. A app não provoca o 415: envia JSON, ou nenhum corpo em `refresh`, `logout` e `logoutAll`.
+- O 429 do login também aparece depois de demasiadas falhas no mesmo email, de qualquer IP e mesmo com a password certa (por omissão, 20 por hora). O `Retry-After` pode chegar a uma hora.
 - Os modelos em `core/auth/auth.models.ts` (`AuthUser`, `AuthSession`, `PasswordPolicy`, `AuthRoleCode = 'ADMIN' | 'EMPLOYEE' | 'CLIENT'`) coincidem com os schemas `AuthUserDto`, `AuthSessionDto` e `PasswordPolicyDto` do contrato.
 - Mais nenhuma chamada à API existe nesta versão. As áreas de domínio (animais, marcações…) serão acrescentadas quando cada área for reconstruída.
 
