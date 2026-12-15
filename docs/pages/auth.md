@@ -4,7 +4,7 @@ descricao: Páginas públicas de entrar, criar conta, recuperar e definir passwo
 cobre: [src/app/features/auth/**, src/app/features/account/**]
 visibilidade: interna
 estado: verificado
-verificado_em: 4bb0ce2
+verificado_em: 3913460
 ---
 
 <!-- project-docs:inicio -->
@@ -26,6 +26,7 @@ A sessão, os guards e o interceptor estão em [../architecture.md](../architect
 - **Entrar**
   - Depois do login vai para `safeReturnUrl(returnUrl)` ou para `landingFor(user)`.
   - 401 e 400 mostram a mesma mensagem genérica ("Email ou palavra-passe errados"), limpam a password e põem lá o foco.
+  - Num 429, sugere também definir uma nova password enquanto se espera.
   - `?reason=` (`expired`, `other-tab`, `password-changed`, `password-reset`, `registered`) mostra uma mensagem. Valores desconhecidos são ignorados.
   - Se a sessão não pôde ser verificada (`restoreFailed`), aparece "Tentar de novo".
 - **Criar conta**
@@ -50,7 +51,7 @@ A sessão, os guards e o interceptor estão em [../architecture.md](../architect
 - Os campos usam o `autocomplete` certo: `username`, `email`, `current-password`, `new-password`, `name`.
 - O email não leva maiúscula automática nem correção ortográfica.
 - Botão para mostrar e ocultar a password: `PasswordVisibility` e `PasswordToggle`, com `aria-pressed`.
-- Não é possível submeter duas vezes. O botão fica desativado durante o pedido e durante a espera de um 429, que mostra a contagem.
+- Não é possível submeter duas vezes. O botão fica desativado durante o pedido e durante a espera de um 429, que mostra a contagem: em segundos até 90 s e em minutos acima disso (`waitText`).
 - Ao submeter um formulário inválido, todos os erros aparecem e o foco vai para o primeiro campo errado (`revealErrors`).
 - Os erros do servidor aparecem num alerta `aria-live`. As mensagens de erro de rede, de 5xx e de 403 são comuns (`genericErrorMessage`).
 - A moldura das páginas públicas é `features/auth/ui/auth-layout.ts`: marca, troca PT/EN e um cartão central.

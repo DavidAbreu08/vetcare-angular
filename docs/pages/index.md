@@ -4,7 +4,7 @@ descricao: Índice das páginas por área (autenticação, conta, áreas por pap
 cobre: [src/app/features/**]
 visibilidade: interna
 estado: verificado
-verificado_em: 4bb0ce2
+verificado_em: 3913460
 ---
 
 <!-- project-docs:inicio -->
@@ -13,5 +13,6 @@ verificado_em: 4bb0ce2
 | Documento | Descrição | Cobre |
 |---|---|---|
 | [auth.md](auth.md) | Entrar, criar conta, recuperar e definir password, conta, sem acesso | `src/app/features/auth/**`, `src/app/features/account/**` |
-| [areas.md](areas.md) | Áreas por papel (`/tutor`, `/clinica`, `/gestao`), ainda em esqueleto | `src/app/features/areas/**` |
+| [tutor.md](tutor.md) | Portal do Tutor: início, animais, marcações, assistente de marcação | `src/app/features/tutor/**` |
+| [areas.md](areas.md) | Áreas por papel; `/clinica` e `/gestao` ainda em esqueleto | `src/app/features/areas/**` |
 <!-- project-docs:fim -->

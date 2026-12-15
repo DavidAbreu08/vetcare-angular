@@ -1,10 +1,10 @@
 ---
 titulo: Integração com a VetCare API
 descricao: Base URL e proxy, operações consumidas e correspondência com o contrato OpenAPI, envelope e tratamento de erros.
-cobre: [src/app/core/http/**, src/app/core/auth/auth-api.ts, src/app/core/auth/auth-context.ts, src/app/core/auth/auth.interceptor.ts, src/environments/**, proxy.conf.json]
+cobre: [src/app/core/http/**, src/app/core/auth/auth-api.ts, src/app/core/auth/auth-context.ts, src/app/core/auth/auth.interceptor.ts, src/app/features/tutor/data/tutor-api.ts, src/environments/**, proxy.conf.json]
 visibilidade: interna
 estado: verificado
-verificado_em: 046897b
+verificado_em: 3913460
 ---
 
 # Integração com a VetCare API
@@ -20,6 +20,8 @@ Para consultar uma operação: `node docs/tools/docs-find.mjs route <path> [mét
 - Em desenvolvimento, o `proxy.conf.json` envia `/api` para `http://localhost:3000`. Ver [../architecture.md](../architecture.md#ambientes-e-proxy).
 
 ## Operações consumidas
+
+### Autenticação
 
 Todas existem no contrato com o método e o path indicados (✓). Paths relativos à base.
 
@@ -39,13 +41,33 @@ Todas existem no contrato com o método e o path indicados (✓). Paths relativo
 - Todas declaram também 415 `HTTP_ERROR` (corpo que não é `application/json`) e 500. A app não provoca o 415: envia JSON, ou nenhum corpo em `refresh`, `logout` e `logoutAll`.
 - O 429 do login também aparece depois de demasiadas falhas no mesmo email, de qualquer IP e mesmo com a password certa (por omissão, 20 por hora). O `Retry-After` pode chegar a uma hora.
 - Os modelos em `core/auth/auth.models.ts` (`AuthUser`, `AuthSession`, `PasswordPolicy`, `AuthRoleCode = 'ADMIN' | 'EMPLOYEE' | 'CLIENT'`) coincidem com os schemas `AuthUserDto`, `AuthSessionDto` e `PasswordPolicyDto` do contrato.
-- Mais nenhuma chamada à API existe nesta versão. As áreas de domínio (animais, marcações…) serão acrescentadas quando cada área for reconstruída.
+
+### Portal do Tutor
+
+Todas com o tipo `bearer` no interceptor e existentes no contrato `bc55374` (✓). "Genérico" quer dizer que o contrato não publica o schema do `result`.
+
+| `TutorApi` | Pedido | `result` no contrato |
+|---|---|---|
+| `animals` | `GET /animal?ownerId&take` | ✓ genérico `[não verificado]` |
+| `animal` | `GET /animal/{id}` | ✓ genérico `[não verificado]` |
+| `createAnimal` | `POST /animal` (`CreateAnimalDto`) | ✓ genérico `[não verificado]` |
+| `species` | `GET /species?take` | ✓ genérico `[não verificado]` |
+| `breeds` | `GET /breeds?speciesId&take` | ✓ genérico `[não verificado]` |
+| `services` | `GET /services?take` | ✓ genérico `[não verificado]` |
+| `clinicHours` | `GET /clinic/hours` | ✓ genérico. Observado na API local: `start`, `end`, `days`, `slotDurationMinutes`, `timeZone` |
+| `availability` | `GET /availability?date&serviceId` | ✓ `AvailabilityResponseDto` |
+| `reservations` | `GET /reservations?clientId&from\|to&take` | ✓ `ReservationResponseDto[]` |
+| `reservation` | `GET /reservations/{id}` | ✓ `ReservationResponseDto` |
+| `createReservation` | `POST /reservations` (`CreateReservationDto`) | ✓ `ReservationResponseDto` |
+| `cancelReservation` | `POST /reservations/{id}/cancel` | ✓ `ReservationResponseDto` |
+
+Ver as regras de utilização em [../pages/tutor.md](../pages/tutor.md).
 
 ## Envelope e erros
 
 - `unwrapResult()` devolve `result`. Uma resposta sem `success: true` ou sem `result` é tratada como erro.
 - `expectNoContent()` serve as operações 202/204, ou aquelas cujo resultado não é usado.
 - Todas as falhas chegam às páginas como `ApiError`, com `status` (0 = sem ligação), `errorMetadata` (só as categorias globais do contrato), `friendlyMessage` e `retryAfterSeconds` (lido de `Retry-After`, em segundos ou como data HTTP).
-- `genericErrorMessage` traduz os casos comuns (rede, 5xx, 403, 429). Cada página trata os seus casos específicos antes. Ver [../pages/auth.md](../pages/auth.md).
+- `genericErrorMessage` traduz os casos comuns (rede, 5xx, 403, 429). `waitText` escreve as esperas em segundos (até 90 s) ou minutos. Cada página trata os seus casos específicos antes. Ver [../pages/auth.md](../pages/auth.md).
 - 401: ver o interceptor em [../architecture.md](../architecture.md#sessão-e-autenticação).
 <!-- project-docs:fim -->

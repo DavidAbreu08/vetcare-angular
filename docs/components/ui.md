@@ -1,10 +1,10 @@
 ---
 titulo: UI e design system
 descricao: Tokens do design system gerados para CSS e Tailwind 4, temas e densidades, componentes Spartan helm em src/app/ui.
-cobre: [src/app/ui/**, src/styles.css, src/styles/**, design/**, scripts/build-tokens.mjs, components.json, .postcssrc.json]
+cobre: [src/app/ui/**, src/app/shared/**, src/styles.css, src/styles/**, design/**, scripts/build-tokens.mjs, components.json, .postcssrc.json]
 visibilidade: interna
 estado: verificado
-verificado_em: 4bb0ce2
+verificado_em: 3913460
 ---
 
 <!-- project-docs:inicio -->
@@ -34,4 +34,5 @@ verificado_em: 4bb0ce2
   - `hlm-button`: tamanho `default` e o novo `block` usam `--control-h` e `--control-px`; texto a negrito com `--control-font`.
   - `hlm-input`: altura `--control-h`, fundo `card` e texto sempre a 16px (`text-base`), para o telemóvel não fazer zoom.
 - Ícones: Lucide via `@ng-icons/lucide`.
+- Fora do Spartan: `vc-brand-mark` (`src/app/shared/brand-mark.ts`) é o símbolo da marca. É decorativo, por isso o nome vai sempre ao lado.
 <!-- project-docs:fim -->

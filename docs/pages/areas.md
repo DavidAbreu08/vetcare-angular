@@ -1,16 +1,16 @@
 ---
 titulo: Áreas por papel
-descricao: Esqueletos das áreas /tutor, /clinica e /gestao até cada uma ser reconstruída.
+descricao: Áreas por papel e esqueletos de /clinica e /gestao até serem reconstruídas.
 cobre: [src/app/features/areas/**]
 visibilidade: interna
 estado: verificado
-verificado_em: 4bb0ce2
+verificado_em: 3913460
 ---
 
 <!-- project-docs:inicio -->
 # Áreas por papel
 
-As áreas seguem a visão de produto v0.3: Portal do Tutor, Área da Clínica e Backoffice. Por agora cada uma é só um esqueleto.
+As áreas seguem a visão de produto v0.3: Portal do Tutor, Área da Clínica e Backoffice. O Portal do Tutor já tem páginas próprias (ver [tutor.md](tutor.md)). As outras duas são só um esqueleto.
 
 | Rota | Papel | Título |
 |---|---|---|
@@ -18,7 +18,7 @@ As áreas seguem a visão de produto v0.3: Portal do Tutor, Área da Clínica e 
 | `/clinica` | `EMPLOYEE` | Área da Clínica |
 | `/gestao` | `ADMIN` | Gestão |
 
-- `placeholderArea(titleKey, home)` (`features/areas/area.routes.ts`) monta `AreaShell` com `ComingSoonPage`.
+- `placeholderArea(titleKey, home)` (`features/areas/area.routes.ts`) monta `AreaShell` com `ComingSoonPage`. É usado por `/clinica` e `/gestao`.
 - `AreaShell` (`area-shell.ts`) é a moldura autenticada mínima: título da área, nome do utilizador, link para `/conta` e "Sair". `/conta` usa a mesma moldura.
 - Quem tem vários papéis entra na área de maior prioridade (`landingFor`) e pode abrir as outras pelo URL. O seletor de área ainda não existe.
 

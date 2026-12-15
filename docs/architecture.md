@@ -4,7 +4,7 @@ descricao: Stack, arranque e SSR por rota, routing e guards, sessão (access em 
 cobre: [src/main.ts, src/main.server.ts, src/server.ts, src/index.html, src/app/app.ts, src/app/app.config.ts, src/app/app.config.server.ts, src/app/app.routes.ts, src/app/app.routes.server.ts, src/app/core/**, src/environments/**, angular.json, proxy.conf.json, tsconfig*.json, package.json]
 visibilidade: interna
 estado: verificado
-verificado_em: 4bb0ce2
+verificado_em: 3913460
 ---
 
 # Arquitetura
@@ -38,8 +38,8 @@ Rotas em `src/app/app.routes.ts`, todas lazy. Os guards são `canMatch`: o códi
 | `/` | `landingGuard` | Página inicial do papel, ou `/auth/login` |
 | `/auth/login`, `/auth/register` | `guestGuard` | Ver [pages/auth.md](pages/auth.md) |
 | `/auth/forgot-password`, `/auth/reset-password` | — | Ver [pages/auth.md](pages/auth.md) |
-| `/tutor` | `authGuard`, `roleGuard('CLIENT')` | Esqueleto. Ver [pages/areas.md](pages/areas.md) |
-| `/clinica` | `authGuard`, `roleGuard('EMPLOYEE')` | Esqueleto |
+| `/tutor` | `authGuard`, `roleGuard('CLIENT')` | Portal do Tutor. Ver [pages/tutor.md](pages/tutor.md) |
+| `/clinica` | `authGuard`, `roleGuard('EMPLOYEE')` | Esqueleto. Ver [pages/areas.md](pages/areas.md) |
 | `/gestao` | `authGuard`, `roleGuard('ADMIN')` | Esqueleto |
 | `/conta` | `authGuard` | Conta: alterar password, sair em todos os dispositivos |
 | `/sem-acesso` | `noAccessGuard` | Conta autenticada sem papel |
@@ -98,10 +98,11 @@ TODO(multi-org): resolver a organização pelo endereço, pertenças no utilizad
 
 | Pasta | Papel |
 |---|---|
-| `core/http` | `API_BASE_URL`, `isApiRequest`, envelope (`unwrapResult`, `expectNoContent`), `ApiError`/`toApiError` com `Retry-After`, mensagens de erro genéricas, `createCooldown` |
+| `core/http` | `API_BASE_URL`, `isApiRequest`, envelope (`unwrapResult`, `expectNoContent`), `ApiError`/`toApiError` com `Retry-After`, mensagens de erro genéricas, `createCooldown`, `waitText` |
 | `core/auth` | `AuthApi` (um método por operação), `SessionStore`, interceptor, guards, regras de encaminhamento, política de password |
 | `core/i18n` | `I18n` e dicionários tipados (ver abaixo) |
-| `features/<área>` | Páginas e peças de cada área: `auth`, `account`, `areas` |
+| `features/<área>` | Páginas e peças de cada área: `auth`, `account`, `tutor`, `areas` |
+| `shared` | Peças próprias usadas por várias áreas (`vc-brand-mark`) |
 | `ui` | Componentes Spartan helm (`@ui/*`). Ver [components/ui.md](components/ui.md) |
 
 ## i18n
@@ -126,6 +127,7 @@ Vitest com jsdom (`npm test` → `ng test`, builder `@angular/build:unit-test`).
 - `core/auth/session.spec.ts` (`SessionStore` e interceptor com `HttpTestingController`)
 - `core/auth/session.cross-tab.spec.ts` (BroadcastChannel real)
 - `core/auth/auth.guards.spec.ts`
+- `features/tutor/data/tutor.spec.ts` (regras de horário e leitura das respostas)
 
-Resultado em 4bb0ce2: 64 testes passam.
+Resultado em 3913460: 73 testes passam.
 <!-- project-docs:fim -->
