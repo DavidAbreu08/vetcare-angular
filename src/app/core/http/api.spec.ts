@@ -1,6 +1,9 @@
 import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { ApiError, parseRetryAfter, toApiError } from './api-error';
+import { TestBed } from '@angular/core/testing';
+import { I18n } from '../i18n/i18n';
 import { isApiRequest } from './api-url';
+import { waitText } from './wait-text';
 
 describe('parseRetryAfter', () => {
   it('reads seconds and HTTP dates', () => {
@@ -35,6 +38,17 @@ describe('toApiError', () => {
     expect(error.isServerError).toBe(true);
     expect(toApiError(new HttpErrorResponse({ status: 0 })).isNetworkError).toBe(true);
     expect(toApiError(new Error('boom')).status).toBe(0);
+  });
+});
+
+describe('waitText', () => {
+  it('uses seconds for short waits and whole minutes, rounded up, for long ones', () => {
+    const i18n = TestBed.inject(I18n);
+    i18n.setLang('pt');
+    expect(waitText(45, i18n)).toBe('45 s');
+    expect(waitText(90, i18n)).toBe('90 s');
+    expect(waitText(91, i18n)).toBe('2 min');
+    expect(waitText(3400, i18n)).toBe('57 min');
   });
 });
 

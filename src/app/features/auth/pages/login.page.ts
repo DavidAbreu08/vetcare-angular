@@ -13,6 +13,7 @@ import { SessionStore } from '../../../core/auth/session.store';
 import { ApiError, toApiError } from '../../../core/http/api-error';
 import { createCooldown } from '../../../core/http/cooldown';
 import { genericErrorMessage } from '../../../core/http/error-message';
+import { waitText } from '../../../core/http/wait-text';
 import { I18n, MessageKey, injectT } from '../../../core/i18n/i18n';
 import { AuthLayout } from '../ui/auth-layout';
 import { emailValidator, normalizeEmail, revealErrors } from '../ui/form-utils';
@@ -104,6 +105,11 @@ const REASONS: Record<string, MessageKey> = {
         @if (error(); as message) {
           <div hlmAlert variant="destructive" aria-live="assertive">
             <p hlmAlertDescription>{{ message }}</p>
+            @if (cooldown.remaining() > 0) {
+              <a class="mt-1 text-small font-bold underline" [routerLink]="paths.forgotPassword">
+                {{ t('auth.login.recoverWhileWaiting') }}
+              </a>
+            }
           </div>
         }
 
@@ -152,7 +158,7 @@ export class LoginPage {
     if (!failure) return null;
     if (failure.status === 401 || failure.status === 400) return this.t('auth.login.invalidCredentials');
     if (failure.isRateLimited && this.cooldown.remaining() > 0) {
-      return this.t('errors.rateLimited', { seconds: this.cooldown.remaining() });
+      return this.t('errors.rateLimited', { wait: waitText(this.cooldown.remaining(), this.i18n) });
     }
     return genericErrorMessage(failure, this.i18n);
   });

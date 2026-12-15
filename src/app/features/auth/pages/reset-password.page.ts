@@ -15,6 +15,7 @@ import { SessionStore } from '../../../core/auth/session.store';
 import { ApiError, toApiError } from '../../../core/http/api-error';
 import { createCooldown } from '../../../core/http/cooldown';
 import { genericErrorMessage } from '../../../core/http/error-message';
+import { waitText } from '../../../core/http/wait-text';
 import { I18n, injectT } from '../../../core/i18n/i18n';
 import { AuthLayout } from '../ui/auth-layout';
 import { matchValidator, revealErrors } from '../ui/form-utils';
@@ -147,7 +148,7 @@ export class ResetPasswordPage implements OnInit {
     const failure = this.failure();
     if (!failure) return null;
     if (failure.isRateLimited && this.cooldown.remaining() > 0) {
-      return this.t('errors.rateLimited', { seconds: this.cooldown.remaining() });
+      return this.t('errors.rateLimited', { wait: waitText(this.cooldown.remaining(), this.i18n) });
     }
     return genericErrorMessage(failure, this.i18n);
   });
