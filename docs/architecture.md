@@ -4,7 +4,7 @@ descricao: Stack, arranque e SSR por rota, routing e guards, sessão (access em 
 cobre: [src/main.ts, src/main.server.ts, src/server.ts, src/index.html, src/app/app.ts, src/app/app.config.ts, src/app/app.config.server.ts, src/app/app.routes.ts, src/app/app.routes.server.ts, src/app/core/**, src/environments/**, angular.json, proxy.conf.json, tsconfig*.json, package.json]
 visibilidade: interna
 estado: verificado
-verificado_em: 3913460
+verificado_em: 2df3789
 ---
 
 # Arquitetura
@@ -98,7 +98,7 @@ TODO(multi-org): resolver a organização pelo endereço, pertenças no utilizad
 
 | Pasta | Papel |
 |---|---|
-| `core/http` | `API_BASE_URL`, `isApiRequest`, envelope (`unwrapResult`, `expectNoContent`), `ApiError`/`toApiError` com `Retry-After`, mensagens de erro genéricas, `createCooldown`, `waitText` |
+| `core/http` | `API_BASE_URL`, `isApiRequest`, envelope (`unwrapResult`, `expectNoContent`), `ApiError`/`toApiError` com `Retry-After`, `InvalidResponseError`, mensagens de erro genéricas, `createCooldown`, `waitText` |
 | `core/auth` | `AuthApi` (um método por operação), `SessionStore`, interceptor, guards, regras de encaminhamento, política de password |
 | `core/i18n` | `I18n` e dicionários tipados (ver abaixo) |
 | `features/<área>` | Páginas e peças de cada área: `auth`, `account`, `tutor`, `clinic`, `manage`, `areas` |
@@ -129,7 +129,7 @@ Vitest com jsdom (`npm test` → `ng test`, builder `@angular/build:unit-test`).
 - `core/auth/auth.guards.spec.ts`
 - `features/tutor/data/tutor.spec.ts` (regras de horário e leitura das respostas)
 - `features/clinic/data/day.spec.ts` (regras do dia do profissional)
-- `features/manage/data/manage.spec.ts` (código do serviço e leitura das respostas)
+- `features/manage/data/manage.spec.ts` (código do serviço, quem pode atender um pedido e leitura das respostas)
 
-Resultado em 2026-12-15, com a Área da Clínica e o Backoffice ainda por commitar: 82 testes passam.
+Resultado em 2df3789: 85 testes passam.
 <!-- project-docs:fim -->

@@ -3,8 +3,8 @@ titulo: Área da Clínica
 descricao: Área /clinica - o dia do profissional e o detalhe da marcação (confirmar, registar falta); regras, dados e o que falta.
 cobre: [src/app/features/clinic/**]
 visibilidade: interna
-estado: rascunho
-verificado_em: 09ca1a5
+estado: verificado
+verificado_em: 2df3789
 ---
 
 <!-- project-docs:inicio -->
@@ -12,7 +12,7 @@ verificado_em: 09ca1a5
 
 Área do papel `EMPLOYEE`. As rotas estão em `features/clinic/clinic.routes.ts`, protegidas por `authGuard` e `roleGuard('EMPLOYEE')` em `app.routes.ts`. As chamadas estão em [../integrations/vetcare-api.md](../integrations/vetcare-api.md).
 
-Estado `rascunho`: o código foi escrito por cima de `09ca1a5` e ainda não estava commitado nem revisto quando este documento foi escrito. Só foi testado com a API simulada.
+O código foi revisto e corrigido em `2df3789`. Só foi testado com a API simulada.
 
 | Rota | Página (`features/clinic/pages/`) | Conteúdo |
 |---|---|---|
@@ -25,7 +25,8 @@ A moldura (`ui/clinic-shell.ts`) mostra a hora da clínica, a conta e "Sair".
 
 - A API só deixa um funcionário ler as marcações que lhe estão atribuídas. Por isso não existe o ecrã "Centro" do protótipo, com todos os veterinários.
 - `ClinicApi.myEmployeeId()` lê o `id` de `GET /employees/me` e usa-o como `employeeId` em `GET /reservations`, para deixar de fora as marcações que a pessoa fez como tutor. O contrato não publica o schema dessa resposta: `[não verificado]`.
-- O dia é lido de novo quando o separador volta a ficar visível.
+- Com o separador visível, o dia é lido de novo a cada minuto. Também é lido quando o separador volta a ficar visível e no botão "Atualizar".
+- Se essa leitura falhar, a agenda fica no ecrã com um aviso. Sem nada lido para esse dia, aparece o erro com "Tentar de novo".
 
 ## Regras (`data/day.ts`)
 
@@ -34,7 +35,7 @@ A moldura (`ui/clinic-shell.ts`) mostra a hora da clínica, a conta e "Sair".
 - **Há quanto tempo começou.** A partir de 15 minutos depois da hora, uma marcação confirmada mostra "há N min". A API não regista chegadas, por isso o ecrã não diz que o tutor está atrasado.
 - **Confirmar.** Só marcações `PENDING` no futuro. Que um funcionário o possa fazer é `[não verificado]`.
 - **Registar falta.** Só marcações `CONFIRMED`, a partir dos mesmos 15 minutos, com confirmação num `<dialog>`. A regra da API é `[não verificado]`.
-- Depois de cada ação a marcação é lida de novo. Um 409 mostra que o estado mudou entretanto.
+- Depois de cada ação a marcação é lida de novo. Um 409 ao registar falta mostra que o estado mudou. Ao confirmar, diz também que a hora pode já estar ocupada.
 
 ## Por fazer
 

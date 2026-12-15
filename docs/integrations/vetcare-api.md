@@ -4,7 +4,7 @@ descricao: Base URL e proxy, operações consumidas e correspondência com o con
 cobre: [src/app/core/http/**, src/app/core/auth/auth-api.ts, src/app/core/auth/auth-context.ts, src/app/core/auth/auth.interceptor.ts, src/app/features/tutor/data/tutor-api.ts, src/app/features/clinic/data/clinic-api.ts, src/app/features/manage/data/manage-api.ts, src/environments/**, proxy.conf.json]
 visibilidade: interna
 estado: verificado
-verificado_em: 3913460
+verificado_em: 2df3789
 ---
 
 # Integração com a VetCare API
@@ -83,6 +83,7 @@ Tipo `bearer` e existentes no contrato `bc55374` (✓). As escritas ignoram o `r
 |---|---|---|
 | `services` | `GET /services?take` | ✓ genérico `[não verificado]` |
 | `createService`, `updateService` | `POST /services`, `PATCH /services/{id}` | ✓ não usado |
+| `serviceEmployees` | `GET /services/{id}/employees` | ✓ genérico `[não verificado]` |
 | `species`, `breeds` | `GET /species?take`, `GET /breeds?speciesId&take` | ✓ genérico `[não verificado]` |
 | `createSpecies`, `deleteSpecies` | `POST /species`, `DELETE /species/{id}` | ✓ não usado |
 | `createBreed`, `deleteBreed` | `POST /breeds`, `DELETE /breeds/{id}` | ✓ não usado |
@@ -99,6 +100,7 @@ Tipo `bearer` e existentes no contrato `bc55374` (✓). As escritas ignoram o `r
 - `unwrapResult()` devolve `result`. Uma resposta sem `success: true` ou sem `result` é tratada como erro.
 - `expectNoContent()` serve as operações 202/204, ou aquelas cujo resultado não é usado.
 - Todas as falhas chegam às páginas como `ApiError`, com `status` (0 = sem ligação), `errorMetadata` (só as categorias globais do contrato), `friendlyMessage` e `retryAfterSeconds` (lido de `Retry-After`, em segundos ou como data HTTP).
-- `genericErrorMessage` traduz os casos comuns (rede, 5xx, 403, 429). `waitText` escreve as esperas em segundos (até 90 s) ou minutos. Cada página trata os seus casos específicos antes. Ver [../pages/auth.md](../pages/auth.md).
+- `InvalidResponseError` é um `ApiError` com `status` 0 para respostas com um formato que a app não reconhece. Mostra "resposta inesperada", e não falta de ligação.
+- `genericErrorMessage` traduz os casos comuns (rede, resposta inesperada, 5xx, 403, 429). `waitText` escreve as esperas em segundos (até 90 s) ou minutos. Cada página trata os seus casos específicos antes. Ver [../pages/auth.md](../pages/auth.md).
 - 401: ver o interceptor em [../architecture.md](../architecture.md#sessão-e-autenticação).
 <!-- project-docs:fim -->
