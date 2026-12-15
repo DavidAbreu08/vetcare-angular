@@ -6,8 +6,8 @@ Lê este índice primeiro e abre apenas o que a tarefa exige.
 | Documento | Descrição (1 linha) | Cobre |
 |---|---|---|
 | [component.yaml](component.yaml) | Identidade, comandos e contrato consumido | — |
-| [architecture.md](architecture.md) | SSR, routing/guards, sessão JWT, camadas, i18n, ambientes | `src/app/app.*`, `src/app/core/**`, `src/app/features/**`, `src/environments/**` |
-| [pages/index.md](pages/index.md) | Páginas por papel (home, auth, user, admin, employee, client) | `src/app/modules/**` |
-| [components/shared.md](components/shared.md) | Sidebar, top-bar, notification, time-picker, footer | `src/app/shared/**` |
-| [integrations/vetcare-api.md](integrations/vetcare-api.md) | Chamadas HTTP e correspondência com o contrato do backend | `src/app/features/*/data-access/**` |
+| [architecture.md](architecture.md) | Stack, SSR por rota, routing/guards, sessão (memória + cookie), camadas, i18n, ambientes, testes | `src/app/app.*`, `src/app/core/**`, `src/environments/**`, `angular.json`, `proxy.conf.json` |
+| [pages/index.md](pages/index.md) | Páginas: autenticação e conta, áreas por papel | `src/app/features/**` |
+| [components/ui.md](components/ui.md) | Tokens do design system, Tailwind 4, temas e densidades, componentes Spartan | `src/app/ui/**`, `src/styles/**`, `design/**` |
+| [integrations/vetcare-api.md](integrations/vetcare-api.md) | Base URL e proxy, operações consumidas vs contrato, envelope e erros | `src/app/core/http/**`, `src/app/core/auth/auth-api.ts` |
 <!-- project-docs:fim -->

@@ -4,13 +4,14 @@ componente:
   nome: vetcare-angular
   aplicacao: vetcare
   tipo: frontend
-  stack: [typescript, angular, angular-ssr, angular-material, fullcalendar, ngx-translate, karma, jasmine]
+  stack: [typescript, angular, angular-ssr, tailwindcss, spartan-ng, angular-cdk, vitest]
   comandos:                       # confirmed in package.json scripts
     arrancar_dev: npm start       # ng serve (http://localhost:4200)
     build: npm run build          # ng build
     watch: npm run watch          # ng build --watch --configuration development
-    testes: npm test              # ng test (Karma + Jasmine)
-    servir_ssr: npm run serve:ssr:vetcare-systems-angular   # requires a prior build
+    testes: npm test              # ng test (Vitest + jsdom)
+    tokens: npm run tokens        # gera src/styles/tokens.css e theme.css a partir de design/tokens.json
+    servir_ssr: npm run serve:ssr   # requires a prior build
 contratos:
   fornece: []
   consome:
@@ -18,6 +19,6 @@ contratos:
       tipo: openapi
       caminho_local: ../api-vetcare-angular/docs/public/openapi.json
       validado_contra:            # filled in by /finish after validation
-        commit: null
-        versao: null
-        data: null
+        commit: 7dc2643           # backend branch feat/auth-session-v2 (not merged yet)
+        versao: 0.0.1
+        data: 2026-12-13
