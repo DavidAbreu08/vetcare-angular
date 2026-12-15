@@ -1,22 +1,17 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { I18n, LANGS, Lang, injectT } from '../../../core/i18n/i18n';
+import { BrandMark } from '../../../shared/brand-mark';
 
 /** Frame of every public authentication page: brand, language switch, one centred card. */
 @Component({
   selector: 'vc-auth-layout',
+  imports: [BrandMark],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex min-h-dvh flex-col bg-bg">
       <header class="flex items-center justify-between px-4 py-4 sm:px-8">
         <span class="flex items-center gap-2 font-display text-heading text-brand-strong dark:text-brand">
-          <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" class="text-brand-strong dark:text-brand">
-            <rect width="24" height="24" rx="7" fill="currentColor" />
-            <g fill="var(--on-brand-strong)">
-              <circle cx="7.5" cy="9" r="1.7" /><circle cx="11" cy="6.6" r="1.7" /><circle cx="14.8" cy="7.2" r="1.7" />
-              <path d="M8.2 16.2c0-2.6 1.9-4.6 4.1-4.6s3.9 2 3.9 4.3c0 1.5-1.2 2.3-2.5 2.3-.8 0-1.1-.4-1.6-.4s-.9.4-1.7.4c-1.2 0-2.2-.8-2.2-2z" />
-            </g>
-            <circle cx="18" cy="11" r="1.7" fill="var(--accent)" />
-          </svg>
+          <vc-brand-mark />
           {{ t('app.name') }}
         </span>
         <div role="group" [attr.aria-label]="t('app.language')" class="flex gap-1 text-small">

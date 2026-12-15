@@ -42,7 +42,7 @@ export function differentFromValidator(current: string, next: string): Validator
 export function revealErrors(form: FormGroup, host: ElementRef<HTMLElement>): void {
   form.markAllAsTouched();
   queueMicrotask(() => {
-    const first = host.nativeElement.querySelector<HTMLElement>('input.ng-invalid, [aria-invalid="true"]');
+    const first = host.nativeElement.querySelector<HTMLElement>('input.ng-invalid, select.ng-invalid, textarea.ng-invalid, [aria-invalid="true"]');
     first?.focus();
   });
 }

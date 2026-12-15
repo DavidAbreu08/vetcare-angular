@@ -41,7 +41,7 @@ export const routes: Routes = [
   {
     path: 'tutor',
     canMatch: [authGuard, roleGuard('CLIENT')],
-    loadChildren: () => placeholderArea('areas.tutor', '/tutor'),
+    loadChildren: () => import('./features/tutor/tutor.routes').then((m) => m.tutorRoutes),
   },
   {
     path: 'clinica',
