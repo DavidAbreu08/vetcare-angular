@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { HlmButton } from '@ui/button';
-import { HlmInput } from '@ui/input';
+import { HlmSelectImports } from '@ui/select';
 import { concat, last } from 'rxjs';
 import { injectT } from '../../../core/i18n/i18n';
 import { ClinicFormat } from '../../../shared/clinic-format';
@@ -16,7 +16,7 @@ import { PendingReservation } from '../data/manage.models';
 /** A pending reservation that opens to choose who takes it, starting with who is free at that time. */
 @Component({
   selector: 'vc-request-item',
-  imports: [HlmButton, HlmInput, LoadState],
+  imports: [HlmButton, HlmSelectImports, LoadState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
@@ -42,16 +42,21 @@ import { PendingReservation } from '../data/manage.models';
             <div class="flex flex-wrap items-end gap-2">
               <div class="grid min-w-0 flex-1 basis-56 gap-1.5 sm:max-w-sm">
                 <label [for]="'who-' + r.id" class="text-label font-semibold">{{ t('manage.requests.who') }}</label>
-                <select hlmInput #who [id]="'who-' + r.id" (change)="chosen.set(who.value)">
-                  <option value="" [selected]="!chosen()">{{ t('manage.requests.choose') }}</option>
-                  @for (group of groups(); track group.label) {
-                    <optgroup [label]="t(group.label)">
-                      @for (person of group.people; track person.employeeId) {
-                        <option [value]="person.employeeId" [selected]="person.employeeId === chosen()">{{ person.name }}</option>
-                      }
-                    </optgroup>
-                  }
-                </select>
+                <hlm-select [(value)]="chosen" [itemToString]="nameOf">
+                  <hlm-select-trigger [buttonId]="'who-' + r.id">
+                    <hlm-select-value [placeholder]="t('manage.requests.choose')" />
+                  </hlm-select-trigger>
+                  <hlm-select-content *hlmSelectPortal>
+                    @for (group of groups(); track group.label) {
+                      <hlm-select-group>
+                        <hlm-select-label>{{ t(group.label) }}</hlm-select-label>
+                        @for (person of group.people; track person.employeeId) {
+                          <hlm-select-item [value]="person.employeeId">{{ person.name }}</hlm-select-item>
+                        }
+                      </hlm-select-group>
+                    }
+                  </hlm-select-content>
+                </hlm-select>
               </div>
               <button hlmBtn type="button" [disabled]="action.busy() || !chosen()" (click)="confirm()">{{ t('manage.requests.confirm') }}</button>
             </div>
@@ -115,6 +120,9 @@ export class RequestItem {
       return free.length === 1 ? free[0]! : '';
     },
   });
+
+  protected readonly nameOf = (id: string): string =>
+    this.groups().flatMap((group) => group.people).find((person) => person.employeeId === id)?.name ?? '';
 
   protected async confirm(): Promise<void> {
     const { id, employeeId } = this.reservation();

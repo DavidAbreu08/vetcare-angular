@@ -21,7 +21,8 @@
       "@ui/separator": ["./src/app/ui/separator/src/index.ts"],
       "@ui/alert": ["./src/app/ui/alert/src/index.ts"],
       "@ui/card": ["./src/app/ui/card/src/index.ts"],
-      "@ui/spinner": ["./src/app/ui/spinner/src/index.ts"]
+      "@ui/spinner": ["./src/app/ui/spinner/src/index.ts"],
+      "@ui/select": ["./src/app/ui/select/src/index.ts"]
     }
   },
   "angularCompilerOptions": {
