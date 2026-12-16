@@ -3,6 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { HlmButton } from '@ui/button';
 import { HlmSpinner } from '@ui/spinner';
 import { firstValueFrom } from 'rxjs';
+import { SessionStore } from '../../../core/auth/session.store';
 import { toApiError } from '../../../core/http/api-error';
 import { genericErrorMessage } from '../../../core/http/error-message';
 import { I18n, injectT } from '../../../core/i18n/i18n';
@@ -38,15 +39,17 @@ import { injectNow } from '../data/now';
       @if (failure(); as message) {
         <p role="alert" class="mb-4 rounded-lg bg-danger-soft p-4">{{ message }}</p>
       }
-      @if (confirmable()) {
+      @if (pending()) {
         <div class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-status-pending-bg p-4">
           <p class="min-w-0 flex-1 basis-60">{{ t('clinic.reservation.pendingText') }}</p>
-          <button hlmBtn type="button" [disabled]="busy()" (click)="act('confirm')">
-            @if (busy()) {
-              <hlm-spinner [aria-label]="t('common.loading')" />
-            }
-            {{ t('clinic.reservation.confirm') }}
-          </button>
+          @if (isAdmin()) {
+            <button hlmBtn type="button" [disabled]="busy()" (click)="act('confirm')">
+              @if (busy()) {
+                <hlm-spinner [aria-label]="t('common.loading')" />
+              }
+              {{ t('clinic.reservation.confirm') }}
+            </button>
+          }
         </div>
       }
 
@@ -71,7 +74,7 @@ import { injectNow } from '../data/now';
         </section>
       </div>
 
-      @if (late()) {
+      @if (late() && isAdmin()) {
         <button hlmBtn variant="outline" type="button" class="mt-6" [disabled]="busy()" (click)="dialog.showModal()">
           {{ t('clinic.reservation.noShow') }}
         </button>
@@ -109,6 +112,7 @@ export class ClinicReservationPage {
   private readonly i18n = inject(I18n);
   private readonly api = inject(ClinicApi);
   private readonly now = injectNow();
+  private readonly session = inject(SessionStore);
   private readonly noShowDialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   /** Route parameter. */
   readonly id = input.required<string>();
@@ -119,7 +123,9 @@ export class ClinicReservationPage {
   protected readonly busy = signal(false);
   protected readonly failure = signal<string | null>(null);
 
-  protected readonly confirmable = computed(() => {
+  /** The API lets only administrators confirm and record no-shows; some of them also see patients. */
+  protected readonly isAdmin = computed(() => !!this.session.user()?.roles.includes('ADMIN'));
+  protected readonly pending = computed(() => {
     const r = this.reservation.data();
     return !!r && canConfirm(r, this.now());
   });
