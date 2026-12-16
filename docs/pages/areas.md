@@ -4,7 +4,7 @@ descricao: Áreas por papel, páginas de cada uma e moldura de /conta.
 cobre: [src/app/features/areas/**]
 visibilidade: interna
 estado: verificado
-verificado_em: 3913460
+verificado_em: f076dda
 ---
 
 <!-- project-docs:inicio -->

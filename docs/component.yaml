@@ -19,6 +19,6 @@ contratos:
       tipo: openapi
       caminho_local: ../api-vetcare-angular/docs/public/openapi.json
       validado_contra:            # filled in by /finish after validation
-        commit: bc55374           # backend branch feat/auth-session-v2 (not merged yet)
-        versao: 0.0.1
-        data: 2026-12-15
+        commit: e390738           # backend branch feat/auth-session-v2 (not merged yet)
+        versao: 0.1.0
+        data: 2026-12-16

@@ -4,7 +4,7 @@ descricao: Área /gestao - passos de configuração, pedidos, serviços, espéci
 cobre: [src/app/features/manage/**]
 visibilidade: interna
 estado: verificado
-verificado_em: 2df3789
+verificado_em: f076dda
 ---
 
 <!-- project-docs:inicio -->
@@ -12,7 +12,7 @@ verificado_em: 2df3789
 
 Área do papel `ADMIN`. As rotas estão em `features/manage/manage.routes.ts`, protegidas por `authGuard` e `roleGuard('ADMIN')` em `app.routes.ts`. As chamadas estão em [../integrations/vetcare-api.md](../integrations/vetcare-api.md).
 
-O código foi revisto e corrigido em `2df3789`. Só foi testado com a API simulada.
+Só foi testado com a API simulada.
 
 | Rota | Página (`features/manage/pages/`) | Conteúdo |
 |---|---|---|
@@ -28,7 +28,7 @@ Os pedidos estão aqui porque hoje só um administrador pode atribuir um profiss
 
 - `data/manage-api.ts` (`ManageApi`) tem um método por operação. As escritas não devolvem dados: o ecrã volta a ler a lista.
 - As listas pedem 100 resultados, o máximo da API. Não há paginação.
-- `data/manage.models.ts` lê serviços e equipa de forma defensiva, porque o contrato não publica o schema dessas respostas: `[não verificado]` com a API real.
+- Serviços, espécies e raças usam os tipos do contrato. `data/manage.models.ts` lê a equipa e as habilitações de forma defensiva, porque o contrato não publica o schema dessas respostas: `[não verificado]` com a API real.
 - `data/candidates.ts` junta `GET /availability` e `GET /services/{id}/employees` para saber quem pode atender um pedido. A segunda resposta também não tem schema: `[não verificado]`.
 - `data/action.ts` (`injectAction`) trata cada escrita: uma de cada vez, mensagem própria para o 409 e a mensagem da API (em inglês) no 400.
 
@@ -36,6 +36,7 @@ Os pedidos estão aqui porque hoje só um administrador pode atribuir um profiss
 
 - **Início.** O passo "Equipa" só conta como feito quando alguém que aceita marcações faz pelo menos um serviço ativo.
 - **Pedidos.**
+  - O profissional escolhe-se num `hlm-select`, com dois grupos: livres a essa hora e outros que fazem o serviço.
   - Primeiro aparece quem tem uma vaga a começar exatamente à hora pedida, depois as outras pessoas que fazem o serviço. Estas podem não estar livres: a API decide ao confirmar.
   - Se o serviço foi desativado, `GET /availability` responde 409 a administradores. Nesse caso só aparece o segundo grupo. Que a API aceite a atribuição é `[não verificado]`.
   - "Atribuir e confirmar" são dois pedidos seguidos. Se o segundo falhar, a marcação fica atribuída mas pendente, e a lista mostra a quem. Repetir com a mesma pessoa só confirma.
@@ -50,6 +51,7 @@ Os pedidos estão aqui porque hoje só um administrador pode atribuir um profiss
 - Clientes, horários próprios, encerramentos, cargos e definições. Sem horário próprio, vale o da clínica.
 - Juntar à equipa alguém que já tem conta: a API aceita `userId`, mas o formulário só cria contas novas.
 - Pedidos pendentes cuja hora já passou não aparecem em nenhum ecrã.
+- Registar faltas: a API só o permite a administradores, mas a gestão não tem esse ecrã.
 - Recusar pedidos e mudar o nome de espécies e raças.
 - TODO(multi-org): unidades, convites e onboarding guiado.
 <!-- project-docs:fim -->

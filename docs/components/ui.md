@@ -4,7 +4,7 @@ descricao: Tokens do design system gerados para CSS e Tailwind 4, temas e densid
 cobre: [src/app/ui/**, src/app/shared/**, src/styles.css, src/styles/**, design/**, scripts/build-tokens.mjs, components.json, .postcssrc.json]
 visibilidade: interna
 estado: verificado
-verificado_em: 3913460
+verificado_em: f076dda
 ---
 
 <!-- project-docs:inicio -->
@@ -25,7 +25,7 @@ verificado_em: 3913460
 ## Componentes Spartan (helm)
 
 - São gerados com `npx ng g @spartan-ng/cli:ui <nome>` (configuração em `components.json`: `componentsPath: src/app/ui`, `importAlias: @ui`). O CLI acrescenta os aliases `@ui/<nome>` ao `tsconfig.json`.
-- Existentes: `alert`, `button`, `card`, `field`, `input`, `label`, `separator`, `spinner`, `utils`.
+- Existentes: `alert`, `button`, `card`, `field`, `input`, `label`, `select`, `separator`, `spinner`, `utils`.
 - `src/styles/spartan.css` liga os nomes semânticos do shadcn aos tokens VetCare:
   - `primary` → `brand`, `background` → `bg`, `card` → `surface`, `muted` → `surface-sunk`;
   - `destructive` → `danger`, `border` → `line`, `input` → `line-strong`, `ring` → `focus`.
@@ -33,7 +33,17 @@ verificado_em: 3913460
 - Ajustes feitos à mão (o modelo do shadcn é copiar e adaptar):
   - `hlm-button`: tamanho `default` e o novo `block` usam `--control-h` e `--control-px`; texto a negrito com `--control-font`.
   - `hlm-input`: altura `--control-h`, fundo `card` e texto sempre a 16px (`text-base`), para o telemóvel não fazer zoom.
+  - `hlm-select`: ver abaixo.
 - Ícones: Lucide via `@ng-icons/lucide`.
+
+### Select
+
+`hlm-select` (`@ui/select`) substitui o `<select>` nativo, para a lista seguir o design system. Escolhe um valor, com `[(value)]` ou `formControlName`. Exemplos: `features/tutor/ui/animal-form.ts` e `features/manage/ui/request-item.ts`.
+
+- Se o valor for um id, `itemToString` é obrigatório: dá o texto do botão e a pesquisa ao escrever.
+- A opção vazia tem o valor `''`, nunca `null`. Para `''`, o botão mostra o `placeholder`, por isso os dois textos devem ser iguais.
+- A lista abre num overlay, fora da página. Por isso lê a densidade e o nome do campo quando abre.
+- O CSS do campo inválido vem do `hlmField`, como no `hlmInput`. `revealErrors` leva o foco ao botão.
 
 ## Componentes próprios partilhados
 

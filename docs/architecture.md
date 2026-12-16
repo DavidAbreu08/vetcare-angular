@@ -127,7 +127,7 @@ Vitest com jsdom (`npm test` → `ng test`, builder `@angular/build:unit-test`).
 - `core/auth/session.spec.ts` (`SessionStore` e interceptor com `HttpTestingController`)
 - `core/auth/session.cross-tab.spec.ts` (BroadcastChannel real)
 - `core/auth/auth.guards.spec.ts`
-- `features/tutor/data/tutor.spec.ts` (regras de horário e leitura das respostas)
+- `features/tutor/data/tutor.spec.ts` (regras de horário e agrupamento das medições)
 - `features/clinic/data/day.spec.ts` (regras do dia do profissional)
 - `features/manage/data/manage.spec.ts` (código do serviço, quem pode atender um pedido e leitura das respostas)
 
