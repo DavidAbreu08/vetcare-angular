@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { HlmButton } from '@ui/button';
 import { HlmSpinner } from '@ui/spinner';
 import { firstValueFrom } from 'rxjs';
@@ -16,7 +17,7 @@ import { StatusPill } from '../../../shared/status-pill';
 
 @Component({
   selector: 'vc-tutor-reservation',
-  imports: [HlmButton, HlmSpinner, BackLink, LoadState, StatusPill],
+  imports: [RouterLink, HlmButton, HlmSpinner, BackLink, LoadState, StatusPill],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <vc-back-link to="/tutor/marcacoes" [label]="t('tutor.reservation.title')" />
@@ -26,6 +27,12 @@ import { StatusPill } from '../../../shared/status-pill';
           <p class="font-display text-subheading text-status-pending">{{ t('tutor.reservation.sentTitle') }}</p>
           <p class="mt-1 text-ink">{{ t('tutor.reservation.sentText') }}</p>
         </div>
+      }
+      @if (anterior(); as old) {
+        <p role="alert" class="mb-4 rounded-lg bg-danger-soft p-4">
+          {{ t('tutor.reservation.oldNotCancelled') }}
+          <a class="font-bold underline" [routerLink]="['/tutor/marcacoes', old]">{{ t('tutor.reservation.seeOld') }}</a>
+        </p>
       }
       <vc-status-pill [status]="r.status" />
       <h1 class="mt-2 font-display text-title">
@@ -70,9 +77,16 @@ import { StatusPill } from '../../../shared/status-pill';
         <p role="alert" class="mt-4 rounded-lg bg-danger-soft p-4">{{ message }}</p>
       }
       @if (active()) {
-        <button hlmBtn variant="outline" size="block" type="button" class="mt-6" (click)="confirm.showModal()">
-          {{ t('tutor.reservation.cancel') }}
-        </button>
+        <div class="mt-6 grid gap-2">
+          @if (r.service) {
+            <a hlmBtn variant="outline" size="block" routerLink="/tutor/marcar" [queryParams]="{ substitui: r.id }">
+              {{ t('tutor.reservation.change') }}
+            </a>
+          }
+          <button hlmBtn variant="ghost" size="block" type="button" (click)="confirm.showModal()">
+            {{ t('tutor.reservation.cancel') }}
+          </button>
+        </div>
       }
     } @else {
       <vc-load-state
@@ -111,6 +125,8 @@ export class ReservationPage {
   readonly id = input.required<string>();
   /** Query parameter set right after sending the request. */
   readonly novo = input<string>();
+  /** Query parameter: the reservation this one replaces, when it could not be cancelled. */
+  readonly anterior = input<string>();
 
   protected readonly reservation = loaded(
     rxResource({ params: () => this.id(), stream: ({ params }) => this.api.reservation(params) }),
@@ -126,7 +142,7 @@ export class ReservationPage {
     return r ? Math.round((Date.parse(r.endAt) - Date.parse(r.startAt)) / 60_000) : 0;
   });
 
-  /** Built from the published timestamps: the history operation has no response schema yet. */
+  /** The published timestamps say all a tutor needs, without another request for the history. */
   protected readonly timeline = computed(() => {
     const r = this.reservation.data();
     if (!r) return [];

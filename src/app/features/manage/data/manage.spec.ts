@@ -1,5 +1,5 @@
 import { splitCandidates } from './candidates';
-import { freeServiceCode, serviceCode, toEmployee, toManagedService, toPerson, toQualifiedIds } from './manage.models';
+import { freeServiceCode, serviceCode, toEmployee, toPerson, toQualifiedIds } from './manage.models';
 
 describe('management data', () => {
   it('builds a valid service code from any name', () => {
@@ -12,7 +12,7 @@ describe('management data', () => {
   });
 
   it('finds another code when a renamed service kept the first one', () => {
-    expect(freeServiceCode('Consulta', new Set([null]))).toBe('CONSULTA');
+    expect(freeServiceCode('Consulta', new Set<string>())).toBe('CONSULTA');
     expect(freeServiceCode('Consulta', new Set(['CONSULTA', 'CONSULTA_2']))).toBe('CONSULTA_3');
     expect(freeServiceCode('a'.repeat(100), new Set(['A'.repeat(64)]))).toMatch(/^A{60}_2$/);
   });
@@ -45,10 +45,6 @@ describe('management data', () => {
     });
     expect(toEmployee({ id: '1', name: 'Rui' })).toMatchObject({ name: 'Rui', email: null, isAvailableForBookings: false });
     expect(toEmployee({ name: 'x' })).toBeNull();
-  });
-
-  it('keeps inactive services', () => {
-    expect(toManagedService({ id: '1', name: 'A', durationMinutes: 20, isActive: false })?.isActive).toBe(false);
   });
 
   it('never guesses the qualifications, because saving replaces them', () => {

@@ -1,8 +1,8 @@
 import { clinicToday } from '../../../shared/clinic-time';
 import { Reservation, ReservationStatus } from '../../../shared/reservation';
 import { ageOf, bookingDays, mergeSlots, splitReservations } from './schedule';
-import { mapList } from '../../../shared/read';
-import { toAnimal, toServiceItem } from './tutor.models';
+import { healthOf } from './health';
+import { Measurement } from './tutor.models';
 
 const reservation = (id: string, startAt: string, status: ReservationStatus): Reservation => ({
   id,
@@ -23,11 +23,10 @@ describe('schedule', () => {
     expect(clinicToday(new Date('2026-07-01T23:30:00Z'))).toBe('2026-07-02');
   });
 
-  it('marks closed weekdays, with Sunday published as 0 or 7', () => {
+  it('marks closed weekdays, with Sunday published as 0', () => {
     const friday = new Date('2026-12-18T10:00:00Z');
     expect(bookingDays([1, 2, 3, 4, 5], 4, friday).map((d) => d.open)).toEqual([true, false, false, true]);
     expect(bookingDays([0], 3, friday)[2]).toEqual({ date: '2026-12-20', open: true });
-    expect(bookingDays([7], 3, friday)[2]?.open).toBe(true);
   });
 
   it('does not skip or repeat a day when the clock changes', () => {
@@ -72,25 +71,30 @@ describe('schedule', () => {
   });
 });
 
-describe('mappers for operations without a published response schema', () => {
-  it('reads species and breed as objects or as legacy labels', () => {
-    const base = { id: '1', name: 'Bolinha', birthDate: '2022-03-14T00:00:00.000Z' };
-    expect(toAnimal({ ...base, species: { name: 'Cão' }, breed: { name: 'Beagle' }, sex: 'Macho' })).toMatchObject({
-      species: 'Cão',
-      breed: 'Beagle',
-      sex: 'Macho',
-      birthDate: '2022-03-14',
-    });
-    expect(toAnimal({ ...base, type: 'Gato', breed: '', gender: 'Fêmea' })).toMatchObject({
-      species: 'Gato',
-      breed: null,
-      sex: 'Fêmea',
-    });
+describe('health', () => {
+  const measure = (id: string, code: string, value: number, measuredAt: string | null): Measurement => ({
+    id,
+    measurementType: { id: code, code, name: code, unit: 'u' },
+    value,
+    measuredAt,
   });
 
-  it('drops unusable items but refuses something that is not a list', () => {
-    expect(mapList([{ id: '1' }, null, { id: '2', name: 'Mia' }], toAnimal).map((a) => a.id)).toEqual(['2']);
-    expect(() => mapList({}, toAnimal)).toThrow();
-    expect(toServiceItem({ id: '1', name: 'Vacinação', durationMinutes: '20' })?.durationMinutes).toBeNull();
+  it('orders by when it was measured, not recorded, and compares with the previous one', () => {
+    const [weight] = healthOf([
+      measure('old', 'WEIGHT', 11.2, '2025-06-01T10:00:00Z'),
+      measure('new', 'WEIGHT', 12.1, '2026-11-05T10:00:00Z'),
+      measure('mid', 'WEIGHT', 11.8, '2026-07-02T10:00:00Z'),
+      measure('undated', 'WEIGHT', 5, null),
+    ]);
+    expect(weight.latest.id).toBe('new');
+    expect(weight.previous?.id).toBe('mid');
+    expect(weight.series.map((m) => m.id)).toEqual(['old', 'mid', 'new']);
+  });
+
+  it('puts the weight first and keeps a type that only has undated values', () => {
+    const health = healthOf([measure('t', 'TEMPERATURE', 38.6, null), measure('w', 'WEIGHT', 4, '2026-01-01T00:00:00Z')]);
+    expect(health.map((h) => h.type.code)).toEqual(['WEIGHT', 'TEMPERATURE']);
+    expect(health[1].latest.id).toBe('t');
+    expect(health[1].previous).toBeNull();
   });
 });

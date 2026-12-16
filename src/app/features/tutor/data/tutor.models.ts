@@ -1,6 +1,6 @@
-import { CatalogItem, isRaw, label, text, toCatalogItem } from '../../../shared/read';
+import { CatalogItem } from '../../../shared/read';
 
-/** Types from the published OpenAPI schemas (Create*Dto). */
+/** Types from the published OpenAPI schemas, contract 0.1.0: only the fields the portal uses. */
 export interface CreateReservation {
   animalId: string;
   serviceId: string;
@@ -8,66 +8,66 @@ export interface CreateReservation {
   reason: string | null;
 }
 
-export interface CreateAnimal {
+/** What the tutor fills in. */
+export interface AnimalInput {
   name: string;
   speciesId: string;
   breedId: string | null;
   sex: string;
   color: string;
   birthDate: string | null;
-  ownerId: string;
+  microchipNumber: string | null;
+  isNeutered: boolean | null;
 }
 
-/**
- * The contract does not publish response schemas for animals, catalogs and clinic hours (only a generic
- * envelope), so these are read defensively by the mappers below. Replace them when the schemas exist.
- */
-export interface Animal {
+/** From AnimalResponseDto. */
+export interface Animal extends AnimalInput {
   id: string;
-  name: string;
-  species: string | null;
+  species: CatalogItem;
+  /** The NAME of the breed. */
   breed: string | null;
-  sex: string | null;
-  color: string | null;
-  /** YYYY-MM-DD */
-  birthDate: string | null;
-  microchip: string | null;
+  /** False until the clinic approves the data. */
+  isVerified: boolean;
+  /** Active tutors, primary first. */
+  tutors: AnimalTutor[];
 }
 
+export interface AnimalTutor {
+  user: { id: string; name: string };
+  isPrimary: boolean;
+}
+
+/** From MeasurementResponseDto. */
+export interface Measurement {
+  id: string;
+  measurementType: { id: string; code: string; name: string; unit: string };
+  value: number;
+  /** Null for imported observations of unknown time. */
+  measuredAt: string | null;
+}
+
+/** From ClinicalVisitResponseDto. The clinical notes never reach a tutor. */
+export interface Visit {
+  id: string;
+  status: 'IN_PROGRESS' | 'COMPLETED' | 'VOIDED';
+  startedAt: string;
+  description: string | null;
+  employee: { name: string };
+}
+
+/** From ClinicServiceResponseDto. */
 export interface ServiceItem extends CatalogItem {
-  durationMinutes: number | null;
+  durationMinutes: number;
   description: string | null;
 }
 
 export interface ClinicHours {
-  /** Open weekdays, 1 = Monday. */
+  /** Open weekdays: 0 = Sunday … 6 = Saturday. */
   days: number[];
 }
 
-export function toAnimal(raw: unknown): Animal | null {
-  if (!isRaw(raw)) return null;
-  const id = text(raw['id']);
-  const name = text(raw['name']);
-  if (!id || !name) return null;
-  return {
-    id,
-    name,
-    species: label(raw['species']) ?? label(raw['type']),
-    breed: label(raw['breed']),
-    sex: text(raw['sex']) ?? text(raw['gender']),
-    color: text(raw['color']),
-    birthDate: text(raw['birthDate'])?.slice(0, 10) ?? null,
-    microchip: text(raw['microchipNumber']),
-  };
-}
-
-export function toServiceItem(raw: unknown): ServiceItem | null {
-  const item = toCatalogItem(raw);
-  if (!item || !isRaw(raw)) return null;
-  const duration = raw['durationMinutes'];
-  return {
-    ...item,
-    durationMinutes: typeof duration === 'number' ? duration : null,
-    description: text(raw['description']),
-  };
+/** Only the fields that differ, so an old screen never overwrites what the clinic changed in the others. */
+export function changedFields(animal: Animal, input: AnimalInput): Partial<AnimalInput> {
+  const keys = Object.keys(input) as (keyof AnimalInput)[];
+  return Object.fromEntries(keys.filter((key) => input[key] !== animal[key]).map((key) => [key, input[key]]));
 }

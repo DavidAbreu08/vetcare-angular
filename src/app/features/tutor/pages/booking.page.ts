@@ -7,6 +7,7 @@ import {
   computed,
   inject,
   input,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
@@ -22,7 +23,7 @@ import { toApiError } from '../../../core/http/api-error';
 import { genericErrorMessage } from '../../../core/http/error-message';
 import { I18n, injectT } from '../../../core/i18n/i18n';
 import { clinicToday } from '../../../shared/clinic-time';
-import { bookingDays, mergeSlots } from '../data/schedule';
+import { bookingDays, isActive, mergeSlots } from '../data/schedule';
 import { TutorApi } from '../data/tutor-api';
 import { TutorFormat } from '../data/tutor-format';
 import { loaded } from '../../../shared/loaded';
@@ -38,6 +39,8 @@ const DAYS_SHOWN = 14;
 /**
  * Booking wizard: animal → service → day and time → review. The animal step is skipped when there is
  * nothing to choose. A tutor cannot choose the professional: the API accepts employeeId only from administrators.
+ * With `substitui` it changes the time of a reservation: only administrators may reschedule, so the portal sends
+ * a new request and then cancels the old one.
  * TODO(multi-org): add the unit step when the API has units.
  */
 @Component({
@@ -51,13 +54,22 @@ const DAYS_SHOWN = 14;
         <button type="button" [class]="iconButton" [attr.aria-label]="t('tutor.back')" (click)="back()">
           <ng-icon name="lucideChevronLeft" size="22" aria-hidden="true" />
         </button>
-        <h1 class="flex-1 font-display text-heading">{{ t('tutor.booking.title') }}</h1>
-        <a routerLink="/tutor" [class]="iconButton" [attr.aria-label]="t('tutor.booking.close')">
+        <h1 class="flex-1 font-display text-heading">{{ t(substitui() ? 'tutor.booking.changeTitle' : 'tutor.booking.title') }}</h1>
+        <a [routerLink]="exit()" [class]="iconButton" [attr.aria-label]="t('tutor.booking.close')">
           <ng-icon name="lucideX" size="22" aria-hidden="true" />
         </a>
       </div>
 
-      @if (animals.data(); as list) {
+      @if (substitui() && !replaced.data()) {
+        <vc-load-state
+          class="mt-4 block"
+          [error]="replaced.error()"
+          [notFound]="t('tutor.reservation.notFound')"
+          (retry)="replaced.reload()"
+        />
+      } @else if (replaced.data() && animals.data() && !canReplace()) {
+        <p role="alert" class="mt-4 rounded-lg bg-accent-soft p-4 text-on-accent-soft">{{ t('tutor.booking.cannotChange') }}</p>
+      } @else if (animals.data(); as list) {
         @if (list.length) {
           <p class="sr-only">{{ t('tutor.booking.step', { current: index() + 1, total: steps().length }) }}</p>
           <div class="my-3 flex gap-1" aria-hidden="true">
@@ -103,6 +115,11 @@ const DAYS_SHOWN = 14;
             }
             @case ('slot') {
               <h2 #heading tabindex="-1" [class]="headingClass">{{ t('tutor.booking.slot') }}</h2>
+              @if (replaced.data(); as old) {
+                <p class="mb-3 rounded-lg bg-surface-sunk p-4">
+                  {{ t('tutor.booking.changing', { date: format.longDate(old.startAt), time: format.time(old.startAt) }) }}
+                </p>
+              }
               @if (slotTaken()) {
                 <p role="alert" class="mb-3 rounded-lg bg-danger-soft p-4">{{ t('tutor.booking.slotTaken') }}</p>
               }
@@ -183,7 +200,7 @@ const DAYS_SHOWN = 14;
                 (input)="reason.set(reasonBox.value)"
               ></textarea>
               <p id="booking-reason-hint" class="mt-1 text-small text-ink-muted">{{ t('tutor.booking.reasonHint') }}</p>
-              <p class="mt-4 rounded-lg bg-surface-sunk p-4">{{ t('tutor.booking.pendingNote') }}</p>
+              <p class="mt-4 rounded-lg bg-surface-sunk p-4">{{ t(substitui() ? 'tutor.booking.changeNote' : 'tutor.booking.pendingNote') }}</p>
               @if (failure(); as message) {
                 <p role="alert" class="mt-3 rounded-lg bg-danger-soft p-4">{{ message }}</p>
               }
@@ -225,17 +242,28 @@ export class BookingPage {
 
   /** Query parameter: the animal to book for. */
   readonly animal = input<string>();
+  /** Query parameter: the reservation whose time is changing. */
+  readonly substitui = input<string>();
   protected readonly today = clinicToday();
 
   protected readonly animals = injectAnimals();
   protected readonly services = loaded(rxResource({ stream: () => this.api.services() }));
   protected readonly hours = loaded(rxResource({ stream: () => this.api.clinicHours() }));
 
+  protected readonly replaced = loaded(
+    rxResource({ params: () => this.substitui(), stream: ({ params }) => this.api.reservation(params) }),
+  );
+  protected readonly canReplace = computed(() => {
+    const old = this.replaced.data();
+    return !!old?.service && isActive(old) && !!this.animals.data()?.some((a) => a.id === old.animalId);
+  });
+  protected readonly exit = computed(() => (this.substitui() ? `/tutor/marcacoes/${this.substitui()}` : '/tutor'));
+
   private readonly pickedAnimal = signal<string | null>(null);
-  private readonly service = signal<ServiceItem | null>(null);
+  private readonly service = linkedSignal<Pick<ServiceItem, 'id' | 'name'> | null>(() => this.replaced.data()?.service ?? null);
   private readonly pickedDay = signal<string | null>(null);
   protected readonly slot = signal<Slot | null>(null);
-  protected readonly reason = signal('');
+  protected readonly reason = linkedSignal(() => this.replaced.data()?.reason ?? '');
   protected readonly index = signal(0);
   protected readonly busy = signal(false);
   protected readonly slotTaken = signal(false);
@@ -244,14 +272,17 @@ export class BookingPage {
   /** The only animal, or the valid one in the URL: then there is nothing to ask. */
   private readonly presetAnimal = computed(() => {
     const list = this.animals.data() ?? [];
+    const old = this.replaced.data();
+    if (old) return list.find((a) => a.id === old.animalId);
     return list.length === 1 ? list[0] : list.find((a) => a.id === this.animal());
   });
   private readonly chosenAnimal = computed(
     () => this.presetAnimal() ?? this.animals.data()?.find((a) => a.id === this.pickedAnimal()),
   );
-  protected readonly steps = computed<Step[]>(() =>
-    this.presetAnimal() ? ['service', 'slot', 'review'] : ['animal', 'service', 'slot', 'review'],
-  );
+  protected readonly steps = computed<Step[]>(() => {
+    if (this.substitui()) return ['slot', 'review'];
+    return this.presetAnimal() ? ['service', 'slot', 'review'] : ['animal', 'service', 'slot', 'review'];
+  });
   protected readonly step = computed(() => this.steps()[this.index()]);
 
   protected readonly days = computed(() => {
@@ -309,7 +340,7 @@ export class BookingPage {
   }
 
   protected back(): void {
-    if (this.index() === 0) void this.router.navigateByUrl('/tutor');
+    if (this.index() === 0) void this.router.navigateByUrl(this.exit());
     else this.go(this.index() - 1);
   }
 
@@ -331,6 +362,7 @@ export class BookingPage {
     const animal = this.chosenAnimal();
     const service = this.service();
     const slot = this.slot();
+    const old = this.substitui();
     if (this.busy() || !animal || !service || !slot) return;
     this.busy.set(true);
     this.failure.set(null);
@@ -343,10 +375,16 @@ export class BookingPage {
           reason: this.reason().trim() || null,
         }),
       );
-      await this.router.navigate(['/tutor/marcacoes', reservation.id], { queryParams: { novo: 1 }, replaceUrl: true });
+      // The new request exists from here on, so a failure to cancel must not look like it was not sent.
+      const cancelled = !old || (await this.cancelOld(old));
+      await this.router.navigate(['/tutor/marcacoes', reservation.id], {
+        queryParams: { novo: 1, ...(cancelled ? {} : { anterior: old }) },
+        replaceUrl: true,
+      });
     } catch (error: unknown) {
       const apiError = toApiError(error);
-      if (apiError.status === 409) {
+      // INVALID_VALUE: the time passed while the page was open, or it is no longer within the clinic hours.
+      if (apiError.status === 409 || apiError.errorMetadata === 'INVALID_VALUE') {
         this.slot.set(null);
         this.go(this.steps().indexOf('slot'));
         this.slotTaken.set(true);
@@ -356,6 +394,15 @@ export class BookingPage {
       }
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  private async cancelOld(id: string): Promise<boolean> {
+    try {
+      await firstValueFrom(this.api.cancelReservation(id));
+      return true;
+    } catch {
+      return false;
     }
   }
 }

@@ -1,6 +1,6 @@
 import { InvalidResponseError } from '../core/http/api-error';
 
-/** Readers for responses whose schema the contract does not publish. Replace them when the schemas exist. */
+/** Readers for responses whose schema the contract does not publish (employees, as of 0.1.0). Replace them when the schemas exist. */
 export type Raw = Record<string, unknown>;
 export const isRaw = (value: unknown): value is Raw => typeof value === 'object' && value !== null;
 export const text = (value: unknown): string | null => (typeof value === 'string' && value.trim() ? value.trim() : null);
@@ -9,12 +9,6 @@ export const label = (value: unknown): string | null => (isRaw(value) ? text(val
 export interface CatalogItem {
   id: string;
   name: string;
-}
-
-export function toCatalogItem(raw: unknown): CatalogItem | null {
-  const id = isRaw(raw) ? text(raw['id']) : null;
-  const name = isRaw(raw) ? text(raw['name']) : null;
-  return id && name ? { id, name } : null;
 }
 
 /** Maps a list and drops entries that cannot be shown. A result that is not a list is a contract error. */

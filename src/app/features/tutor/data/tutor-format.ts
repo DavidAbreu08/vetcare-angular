@@ -20,6 +20,20 @@ export class TutorFormat extends ClinicFormat {
     return age.months === 1 ? this.i18n.t('tutor.age.month') : this.i18n.t('tutor.age.months', { count: age.months });
   }
 
+  /** "12,1 kg" */
+  quantity(value: number, unit: string, signed = false): string {
+    const number = new Intl.NumberFormat(this.i18n.locale(), {
+      maximumFractionDigits: 3,
+      signDisplay: signed ? 'exceptZero' : 'auto',
+    }).format(value);
+    return `${number} ${unit}`;
+  }
+
+  /** "5 nov 2026" */
+  shortDate(iso: string): string {
+    return this.format(new Date(iso), { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
   /** The API stores sex as free text; the values this app writes are translated, others are shown as they are. */
   sex(value: string | null): string | null {
     if (value === 'Macho') return this.i18n.t('tutor.animal.male');
@@ -28,6 +42,6 @@ export class TutorFormat extends ClinicFormat {
   }
 
   summary(animal: Animal): string {
-    return [animal.species, animal.breed, this.age(animal.birthDate)].filter(Boolean).join(' · ');
+    return [animal.species.name, animal.breed, this.age(animal.birthDate)].filter(Boolean).join(' · ');
   }
 }

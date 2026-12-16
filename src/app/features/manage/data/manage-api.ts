@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { ApiEnvelope, expectNoContent, unwrapResult } from '../../../core/http/api-envelope';
 import { API_BASE_URL } from '../../../core/http/api-url';
-import { CatalogItem, mapList, toCatalogItem } from '../../../shared/read';
+import { CatalogItem, mapList } from '../../../shared/read';
 import { Availability } from '../../../shared/reservation';
 import {
   Employee,
@@ -13,7 +13,6 @@ import {
   Person,
   ServiceInput,
   toEmployee,
-  toManagedService,
   toPerson,
   toQualifiedIds,
 } from './manage.models';
@@ -30,7 +29,7 @@ export class ManageApi {
   private readonly base = inject(API_BASE_URL);
 
   services(): Observable<ManagedService[]> {
-    return this.list('/services', toManagedService);
+    return this.get('/services', { take: PAGE });
   }
 
   createService(code: string, input: ServiceInput): Observable<void> {
@@ -47,7 +46,7 @@ export class ManageApi {
   }
 
   species(): Observable<CatalogItem[]> {
-    return this.list('/species', toCatalogItem);
+    return this.get('/species', { take: PAGE });
   }
 
   createSpecies(name: string): Observable<void> {
@@ -59,7 +58,7 @@ export class ManageApi {
   }
 
   breeds(speciesId: string): Observable<CatalogItem[]> {
-    return this.list('/breeds', toCatalogItem, { speciesId });
+    return this.get('/breeds', { speciesId, take: PAGE });
   }
 
   createBreed(speciesId: string, name: string): Observable<void> {
@@ -71,7 +70,7 @@ export class ManageApi {
   }
 
   employees(): Observable<Employee[]> {
-    return this.list('/employees', toEmployee);
+    return this.get<unknown>('/employees', { take: PAGE }).pipe(map((raw) => mapList(raw, toEmployee)));
   }
 
   /** Creates the account too; the API emails the person a link to set the password. */
@@ -110,10 +109,6 @@ export class ManageApi {
   private get<T>(path: string, query: Query = {}): Observable<T> {
     const params = new HttpParams({ fromObject: query });
     return this.http.get<ApiEnvelope<T>>(this.base + path, { params }).pipe(unwrapResult());
-  }
-
-  private list<T>(path: string, read: (item: unknown) => T | null, query: Query = {}): Observable<T[]> {
-    return this.get<unknown>(path, { take: PAGE, ...query }).pipe(map((raw) => mapList(raw, read)));
   }
 
   private write(method: 'POST' | 'PATCH' | 'PUT' | 'DELETE', path: string, body?: object): Observable<void> {

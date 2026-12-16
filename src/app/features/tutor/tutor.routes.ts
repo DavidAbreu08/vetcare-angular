@@ -16,6 +16,7 @@ export const tutorRoutes: Routes = [
       { path: 'animais', loadComponent: () => import('./pages/animals.page').then((m) => m.AnimalsPage) },
       { path: 'animais/novo', loadComponent: () => import('./pages/animal-new.page').then((m) => m.AnimalNewPage) },
       { path: 'animais/:id', loadComponent: () => import('./pages/animal.page').then((m) => m.AnimalPage) },
+      { path: 'animais/:id/editar', loadComponent: () => import('./pages/animal-edit.page').then((m) => m.AnimalEditPage) },
       { path: 'marcacoes', loadComponent: () => import('./pages/reservations.page').then((m) => m.ReservationsPage) },
       { path: 'marcacoes/:id', loadComponent: () => import('./pages/reservation.page').then((m) => m.ReservationPage) },
     ],

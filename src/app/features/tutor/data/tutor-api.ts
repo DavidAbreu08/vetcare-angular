@@ -1,12 +1,11 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
-import { ApiEnvelope, unwrapResult } from '../../../core/http/api-envelope';
-import { InvalidResponseError } from '../../../core/http/api-error';
+import { Observable } from 'rxjs';
+import { ApiEnvelope, expectNoContent, unwrapResult } from '../../../core/http/api-envelope';
 import { API_BASE_URL } from '../../../core/http/api-url';
 import { Availability, Reservation } from '../../../shared/reservation';
-import { CatalogItem, mapList, toCatalogItem } from '../../../shared/read';
-import { Animal, ClinicHours, CreateAnimal, CreateReservation, ServiceItem, toAnimal, toServiceItem } from './tutor.models';
+import { CatalogItem } from '../../../shared/read';
+import { Animal, AnimalInput, ClinicHours, CreateReservation, Measurement, ServiceItem, Visit } from './tutor.models';
 
 /** Largest page the API allows. A tutor is not expected to reach it. */
 const PAGE = 100;
@@ -30,27 +29,51 @@ export class TutorApi {
 
   /** ownerId keeps the portal personal for people who are also staff and could read every animal. */
   animals(ownerId: string): Observable<Animal[]> {
-    return this.get<unknown>('/animal', { ownerId, take: PAGE }).pipe(map((raw) => mapList(raw, toAnimal)));
+    return this.get('/animal', { ownerId, take: PAGE });
   }
 
   animal(id: string): Observable<Animal> {
-    return this.get<unknown>(`/animal/${encodeURIComponent(id)}`).pipe(map(requireAnimal));
+    return this.get(this.animalPath(id));
   }
 
-  createAnimal(body: CreateAnimal): Observable<Animal> {
-    return this.post<unknown>('/animal', body).pipe(map(requireAnimal));
+  createAnimal(body: AnimalInput & { ownerId: string }): Observable<Animal> {
+    return this.post('/animal', body);
+  }
+
+  /** Only what changed: the rest keeps whatever the clinic may have written meanwhile. */
+  updateAnimal(id: string, changes: Partial<AnimalInput>): Observable<Animal> {
+    return this.http.patch<ApiEnvelope<Animal>>(this.base + this.animalPath(id), changes).pipe(unwrapResult());
+  }
+
+  /** Ends a secondary tutorship. 409 when that person has open reservations and `moveReservations` is false. */
+  removeTutor(animalId: string, userId: string, moveReservations: boolean): Observable<void> {
+    return this.http
+      .delete(`${this.base}${this.animalPath(animalId)}/owners/${encodeURIComponent(userId)}`, {
+        params: { transferFutureReservations: moveReservations },
+      })
+      .pipe(expectNoContent());
+  }
+
+  /** Most recently recorded first. */
+  measurements(animalId: string): Observable<Measurement[]> {
+    return this.get('/animal-measurements', { animalId, take: PAGE });
+  }
+
+  /** Most recent first. */
+  visits(animalId: string): Observable<Visit[]> {
+    return this.get('/clinical-visits', { animalId, take: PAGE });
   }
 
   species(): Observable<CatalogItem[]> {
-    return this.get<unknown>('/species', { take: PAGE }).pipe(map((raw) => mapList(raw, toCatalogItem)));
+    return this.get('/species', { take: PAGE });
   }
 
   breeds(speciesId: string): Observable<CatalogItem[]> {
-    return this.get<unknown>('/breeds', { speciesId, take: PAGE }).pipe(map((raw) => mapList(raw, toCatalogItem)));
+    return this.get('/breeds', { speciesId, take: PAGE });
   }
 
   services(): Observable<ServiceItem[]> {
-    return this.get<unknown>('/services', { take: PAGE }).pipe(map((raw) => mapList(raw, toServiceItem)));
+    return this.get('/services', { take: PAGE });
   }
 
   clinicHours(): Observable<ClinicHours> {
@@ -76,10 +99,8 @@ export class TutorApi {
   cancelReservation(id: string): Observable<Reservation> {
     return this.post<Reservation>(`/reservations/${encodeURIComponent(id)}/cancel`, {});
   }
-}
 
-function requireAnimal(raw: unknown): Animal {
-  const animal = toAnimal(raw);
-  if (!animal) throw new InvalidResponseError('Invalid animal response');
-  return animal;
+  private animalPath(id: string): string {
+    return `/animal/${encodeURIComponent(id)}`;
+  }
 }

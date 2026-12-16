@@ -12,11 +12,8 @@ export function bookingDays(openWeekdays: readonly number[], count: number, now 
   const today = clinicNow(now).startOf('day');
   return Array.from({ length: count }, (_, offset) => {
     const day = today.plus({ days: offset });
-    // Luxon: 1 = Monday … 7 = Sunday; Sunday may also be published as 0.
-    return {
-      date: day.toFormat('yyyy-MM-dd'),
-      open: openWeekdays.includes(day.weekday) || (day.weekday === 7 && openWeekdays.includes(0)),
-    };
+    // Luxon counts 1 = Monday … 7 = Sunday; the API 0 = Sunday … 6 = Saturday.
+    return { date: day.toFormat('yyyy-MM-dd'), open: openWeekdays.includes(day.weekday % 7) };
   });
 }
 

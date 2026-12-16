@@ -1,12 +1,12 @@
 import { InvalidResponseError } from '../../../core/http/api-error';
-import { CatalogItem, isRaw, label, text, toCatalogItem } from '../../../shared/read';
+import { CatalogItem, isRaw, label, text } from '../../../shared/read';
 import { Reservation } from '../../../shared/reservation';
 
-/** Fields of the Create/UpdateClinicServiceDto schemas. The response schema is not published. */
+/** From ClinicServiceResponseDto. */
 export interface ManagedService extends CatalogItem {
-  code: string | null;
+  code: string;
   description: string | null;
-  durationMinutes: number | null;
+  durationMinutes: number;
   isActive: boolean;
 }
 
@@ -41,20 +41,7 @@ export interface EmployeeInput {
   phone: string | null;
 }
 
-export function toManagedService(raw: unknown): ManagedService | null {
-  const item = toCatalogItem(raw);
-  if (!item || !isRaw(raw)) return null;
-  const duration = raw['durationMinutes'];
-  return {
-    ...item,
-    code: text(raw['code']),
-    description: text(raw['description']),
-    durationMinutes: typeof duration === 'number' ? duration : null,
-    isActive: raw['isActive'] !== false,
-  };
-}
-
-/** The name and email belong to the account, which may come nested. */
+/** The contract has no schema for employee responses. The name and email belong to the account, which may come nested. */
 export function toEmployee(raw: unknown): Employee | null {
   const id = isRaw(raw) ? text(raw['id']) : null;
   if (!id || !isRaw(raw)) return null;
@@ -102,7 +89,7 @@ export function serviceCode(name: string): string {
 }
 
 /** The code stays behind when a service is renamed, so a new service with the old name needs another one. */
-export function freeServiceCode(name: string, taken: ReadonlySet<string | null>): string {
+export function freeServiceCode(name: string, taken: ReadonlySet<string>): string {
   const code = serviceCode(name);
   let free = code;
   for (let n = 2; taken.has(free); n++) free = `${code.slice(0, 60)}_${n}`;
